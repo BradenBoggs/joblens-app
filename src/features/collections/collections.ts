@@ -16,7 +16,8 @@ export type MediaCollection = {
   waiting?: boolean;
 };
 
-type CollectionPage = { data: MediaCollection[]; next_cursor: string | null };
+/** A standard Laravel Resource collection with cursor pages. */
+type CollectionPage = { data: MediaCollection[]; meta: { next_cursor: string | null } };
 
 /** Every collection in the project, by name. Projects have few, so the phone keeps them all. */
 export async function downloadCollections(projectId: string): Promise<MediaCollection[]> {
@@ -29,7 +30,7 @@ export async function downloadCollections(projectId: string): Promise<MediaColle
       `/projects/${encodeURIComponent(projectId)}/collections${query}`,
     );
     collections.push(...page.data);
-    cursor = page.next_cursor;
+    cursor = page.meta.next_cursor;
   } while (cursor);
 
   return collections;
@@ -41,6 +42,6 @@ export function downloadCollectionMediaPage(
   page = 1,
 ): Promise<MediaPage> {
   return apiRequest<MediaPage>(
-    `/projects/${encodeURIComponent(projectId)}/collections/${encodeURIComponent(collectionId)}/media?page=${page}`,
+    `/projects/${encodeURIComponent(projectId)}/media?collection=${encodeURIComponent(collectionId)}&page=${page}`,
   );
 }

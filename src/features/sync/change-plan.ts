@@ -24,10 +24,14 @@ export type LocationFields = {
 export type CustomerFields = { name: string; phone: string | null; email: string | null };
 
 export type ChangePayloads = {
-  create_project: { creation_key: string; project: ProjectFields; customer: CustomerFields | null };
+  create_project: {
+    idempotency_key: string;
+    project: ProjectFields;
+    customer: CustomerFields | null;
+  };
   update_project: { project: ProjectFields };
   update_status: { status: 'opened' | 'closed' };
-  create_collection: { local_id: string; creation_key: string; name: string };
+  create_collection: { local_id: string; idempotency_key: string; name: string };
   organize_media: { media: string[]; collections_add: string[]; collection_name: string };
 };
 
@@ -102,7 +106,7 @@ export function requestFor(
       path: '/projects',
       method: 'POST',
       body: {
-        creation_key: payload.creation_key,
+        idempotency_key: payload.idempotency_key,
         ...projectBody(payload.project),
         ...(payload.customer ? { contact: payload.customer } : {}),
       },
@@ -127,7 +131,7 @@ export function requestFor(
       return {
         path: `${base}/collections`,
         method: 'POST',
-        body: { name: payload.name, creation_key: payload.creation_key },
+        body: { name: payload.name, idempotency_key: payload.idempotency_key },
       };
     }
     case 'organize_media': {

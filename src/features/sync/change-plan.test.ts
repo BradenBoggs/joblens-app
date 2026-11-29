@@ -69,7 +69,7 @@ describe('requestFor', () => {
   it('creates a project with its creation key and customer', () => {
     const request = requestFor(
       change('create_project', 'local-abc', {
-        creation_key: 'abc',
+        idempotency_key: 'abc',
         project: fields,
         customer: { name: 'Pat Miller', phone: null, email: null },
       }),
@@ -79,7 +79,7 @@ describe('requestFor', () => {
     expect(request).toMatchObject({
       path: '/projects',
       method: 'POST',
-      body: { creation_key: 'abc', contact: { name: 'Pat Miller' }, location_action: 'replace' },
+      body: { idempotency_key: 'abc', contact: { name: 'Pat Miller' }, location_action: 'replace' },
     });
   });
 

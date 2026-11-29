@@ -16,7 +16,7 @@ Server side: BradenBoggs/joblens PR #168 (base `app-api`). App: joblens-app PR #
 
 ## Steps
 
-1. Server: phone routes for project create/update/status, collections list/create, collection media, media organization; `creation_key` on projects and collections so retries never duplicate. Done.
+1. Server: phone routes for project create/update/status, collections list/create, collection media, media organization; `idempotency_key` on projects and collections so retries never duplicate. Done.
 2. App: `pending_changes` queue (`src/features/sync/`), sent in order before photo uploads; phone ids (`local-…`) for offline projects and collections, swapped for real ids when created. Done.
 3. App: offline bar and toast. Done.
 4. App: New project and Edit details; Close/Reopen, Directions, Call/Text/Email on More. Done.

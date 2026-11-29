@@ -40,7 +40,7 @@ export async function createProject(
     counts: { media: 0, collections: 0, checklists: 0, requests: 0 },
   });
   await queueChange('create_project', phoneId, {
-    creation_key: creationKey,
+    idempotency_key: creationKey,
     project,
     customer,
   });

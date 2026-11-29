@@ -25,7 +25,7 @@ export async function createCollection(projectId: string, name: string): Promise
   await saveLocalCollection(projectId, collection);
   await queueChange('create_collection', projectId, {
     local_id: collection.public_id,
-    creation_key: creationKey,
+    idempotency_key: creationKey,
     name,
   });
 
