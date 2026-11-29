@@ -74,4 +74,6 @@ The foundation is unconnected. Explain that limitation plainly, without presenti
 
 Connected features should distinguish loading, a confirmed empty result, a failed request, and missing permission. Preserve useful context after errors and provide recovery when it exists. Confirm consequential actions through the interaction appropriate to that action; do not add confirmation dialogs to routine navigation.
 
+The keyboard never covers what you are typing. This is handled once, with `react-native-keyboard-controller` (the library Expo's keyboard guide recommends): `KeyboardProvider` wraps the app, `AppShell` scrolls the focused field above the keyboard on every page, and the shared sheet rides on top of the keyboard. Never handle the keyboard on a single screen; put a form in `AppShell` or a sheet.
+
 Accessibility labels should describe icon-only controls. Keep reading order sensible and test larger text alongside normal text. Request device permissions when a user begins the relevant capture or library action, with an explanation tied to that task.

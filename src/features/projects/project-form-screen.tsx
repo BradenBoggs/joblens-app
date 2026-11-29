@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -78,149 +78,145 @@ export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior="padding">
-      <AppShell
-        topBar={
-          <PageTopBar
-            title={editing ? 'Edit details' : 'New project'}
-            subtitle={editing ? project.name : null}
-          />
-        }
-      >
-        <TextField
-          label="Project name"
-          value={draft.name}
-          onChangeText={set('name')}
-          placeholder="Miller kitchen remodel"
-          maxLength={255}
-          autoFocus={!editing}
-          returnKeyType="next"
+    <AppShell
+      topBar={
+        <PageTopBar
+          title={editing ? 'Edit details' : 'New project'}
+          subtitle={editing ? project.name : null}
         />
+      }
+    >
+      <TextField
+        label="Project name"
+        value={draft.name}
+        onChangeText={set('name')}
+        placeholder="Miller kitchen remodel"
+        maxLength={255}
+        autoFocus={!editing}
+        returnKeyType="next"
+      />
 
+      <View style={styles.group}>
+        <AppText variant="label" muted accessibilityRole="header">
+          Address
+        </AppText>
+        <TextField
+          label="Street"
+          optional
+          value={draft.street}
+          onChangeText={set('street')}
+          placeholder="412 Pine Ave"
+          maxLength={255}
+          autoComplete="street-address"
+          textContentType="streetAddressLine1"
+        />
+        <TextField
+          label="City"
+          optional
+          value={draft.city}
+          onChangeText={set('city')}
+          maxLength={120}
+          textContentType="addressCity"
+        />
+        <View style={styles.row}>
+          <View style={styles.cell}>
+            <TextField
+              label="State"
+              optional
+              value={draft.region}
+              onChangeText={set('region')}
+              placeholder="AL"
+              autoCapitalize="characters"
+              maxLength={120}
+              textContentType="addressState"
+            />
+          </View>
+          <View style={styles.cell}>
+            <TextField
+              label="ZIP"
+              optional
+              value={draft.postalCode}
+              onChangeText={set('postalCode')}
+              keyboardType="number-pad"
+              maxLength={32}
+              textContentType="postalCode"
+            />
+          </View>
+        </View>
+      </View>
+
+      <TextField
+        label="Description"
+        optional
+        value={draft.description}
+        onChangeText={set('description')}
+        placeholder="What the job is about"
+        multiline
+        maxLength={5000}
+      />
+
+      {editing ? (
+        <AppText variant="caption" muted>
+          Contacts and links are edited in JobLens on the web.
+        </AppText>
+      ) : (
         <View style={styles.group}>
           <AppText variant="label" muted accessibilityRole="header">
-            Address
+            Customer
           </AppText>
           <TextField
-            label="Street"
+            label="Name"
             optional
-            value={draft.street}
-            onChangeText={set('street')}
-            placeholder="412 Pine Ave"
+            value={draft.customerName}
+            onChangeText={set('customerName')}
             maxLength={255}
-            autoComplete="street-address"
-            textContentType="streetAddressLine1"
+            textContentType="name"
+            error={
+              customerIncomplete ? 'Add the customer’s name, or leave phone and email empty.' : null
+            }
           />
           <TextField
-            label="City"
+            label="Phone"
             optional
-            value={draft.city}
-            onChangeText={set('city')}
-            maxLength={120}
-            textContentType="addressCity"
+            value={draft.customerPhone}
+            onChangeText={set('customerPhone')}
+            keyboardType="phone-pad"
+            maxLength={50}
+            textContentType="telephoneNumber"
           />
-          <View style={styles.row}>
-            <View style={styles.cell}>
-              <TextField
-                label="State"
-                optional
-                value={draft.region}
-                onChangeText={set('region')}
-                placeholder="AL"
-                autoCapitalize="characters"
-                maxLength={120}
-                textContentType="addressState"
-              />
-            </View>
-            <View style={styles.cell}>
-              <TextField
-                label="ZIP"
-                optional
-                value={draft.postalCode}
-                onChangeText={set('postalCode')}
-                keyboardType="number-pad"
-                maxLength={32}
-                textContentType="postalCode"
-              />
-            </View>
-          </View>
+          <TextField
+            label="Email"
+            optional
+            value={draft.customerEmail}
+            onChangeText={set('customerEmail')}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={254}
+            textContentType="emailAddress"
+            error={emailInvalid ? 'Enter an email address like name@company.com.' : null}
+          />
         </View>
+      )}
 
-        <TextField
-          label="Description"
-          optional
-          value={draft.description}
-          onChangeText={set('description')}
-          placeholder="What the job is about"
-          multiline
-          maxLength={5000}
+      {error ? (
+        <AppText variant="caption" accessibilityLiveRegion="polite" style={styles.error}>
+          {error}
+        </AppText>
+      ) : null}
+
+      <View style={styles.actions}>
+        <Button
+          label={editing ? 'Save changes' : 'Create project'}
+          onPress={() => void save()}
+          disabled={nameMissing || emailInvalid || customerIncomplete}
+          busy={busy}
         />
-
-        {editing ? (
-          <AppText variant="caption" muted>
-            Contacts and links are edited in JobLens on the web.
-          </AppText>
-        ) : (
-          <View style={styles.group}>
-            <AppText variant="label" muted accessibilityRole="header">
-              Customer
-            </AppText>
-            <TextField
-              label="Name"
-              optional
-              value={draft.customerName}
-              onChangeText={set('customerName')}
-              maxLength={255}
-              textContentType="name"
-              error={
-                customerIncomplete
-                  ? 'Add the customer’s name, or leave phone and email empty.'
-                  : null
-              }
-            />
-            <TextField
-              label="Phone"
-              optional
-              value={draft.customerPhone}
-              onChangeText={set('customerPhone')}
-              keyboardType="phone-pad"
-              maxLength={50}
-              textContentType="telephoneNumber"
-            />
-            <TextField
-              label="Email"
-              optional
-              value={draft.customerEmail}
-              onChangeText={set('customerEmail')}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={254}
-              textContentType="emailAddress"
-              error={emailInvalid ? 'Enter an email address like name@company.com.' : null}
-            />
-          </View>
-        )}
-
-        {error ? (
-          <AppText variant="caption" accessibilityLiveRegion="polite" style={styles.error}>
-            {error}
-          </AppText>
-        ) : null}
-
-        <View style={styles.actions}>
-          <Button
-            label={editing ? 'Save changes' : 'Create project'}
-            onPress={() => void save()}
-            disabled={nameMissing || emailInvalid || customerIncomplete}
-            busy={busy}
-          />
-          <AppText variant="caption" muted style={styles.centered}>
-            Saves on this phone right away and syncs when you have signal.
-          </AppText>
-        </View>
-      </AppShell>
-    </KeyboardAvoidingView>
+        <AppText variant="caption" muted style={styles.centered}>
+          Saves on this phone right away and syncs when you have signal.
+        </AppText>
+      </View>
+    </AppShell>
   );
 }
 
@@ -272,7 +268,6 @@ function customerFields(draft: Draft): CustomerFields | null {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   group: { gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
   cell: { flex: 1 },

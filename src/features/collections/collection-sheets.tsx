@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,7 +14,8 @@ import type { MediaCollection } from './collections';
 
 /**
  * A sheet that rises from the bottom over the page, closed by tapping outside or
- * Cancel. The backdrop fades in while the sheet slides up.
+ * Cancel. The backdrop fades in while the sheet slides up, and the sheet rides
+ * on top of the keyboard while its field is in use.
  */
 function Sheet({
   visible,

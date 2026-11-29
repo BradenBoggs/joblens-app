@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -45,16 +46,18 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <ThemeProvider value={theme}>
-      <StatusBar style="dark" />
-      <AuthProvider>
-        <ConnectionProvider>
-          <ToastProvider>
-            <AppNavigator />
-          </ToastProvider>
-        </ConnectionProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <KeyboardProvider>
+      <ThemeProvider value={theme}>
+        <StatusBar style="dark" />
+        <AuthProvider>
+          <ConnectionProvider>
+            <ToastProvider>
+              <AppNavigator />
+            </ToastProvider>
+          </ConnectionProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </KeyboardProvider>
   );
 }
 
