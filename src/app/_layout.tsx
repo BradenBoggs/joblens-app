@@ -6,7 +6,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { ToastProvider } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { ConnectionProvider } from '@/features/connection/connection-provider';
 import { registerBackgroundUploads } from '@/features/uploads/background-upload-task';
 import { useUploadQueue } from '@/features/uploads/use-upload-queue';
 import { colors } from '@/theme/tokens';
@@ -46,7 +48,11 @@ export default function RootLayout() {
     <ThemeProvider value={theme}>
       <StatusBar style="dark" />
       <AuthProvider>
-        <AppNavigator />
+        <ConnectionProvider>
+          <ToastProvider>
+            <AppNavigator />
+          </ToastProvider>
+        </ConnectionProvider>
       </AuthProvider>
     </ThemeProvider>
   );
@@ -73,7 +79,11 @@ function AppNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="uploads" />
+        <Stack.Screen name="projects/new" />
         <Stack.Screen name="projects/[projectId]/(sections)" />
+        <Stack.Screen name="projects/[projectId]/edit" />
+        <Stack.Screen name="projects/[projectId]/collections/index" />
+        <Stack.Screen name="projects/[projectId]/collections/[collectionId]" />
         <Stack.Screen
           name="projects/[projectId]/camera"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}

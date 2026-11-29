@@ -25,6 +25,7 @@ The camera is native code, so the app needs a development build (see Native buil
 | `npm run android`            | Open the development server on an available Android emulator/device        |
 | `npm run ios`                | Open the development server in an iOS simulator on macOS                   |
 | `npm run check`              | TypeScript, ESLint, and formatting checks                                  |
+| `npm test`                   | Jest tests (`jest-expo` preset), such as `npm test -- src/features/sync`   |
 | `npm run check:dependencies` | Verify Expo SDK dependency compatibility                                   |
 | `npm run doctor`             | Check Expo project health, including remote compatibility checks           |
 | `npm run export`             | Create production JavaScript/asset bundles for iOS and Android             |

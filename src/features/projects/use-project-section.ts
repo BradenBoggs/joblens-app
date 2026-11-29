@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-provider';
+import { isLocalId } from '@/features/sync/change-plan';
 import { ApiError } from '@/lib/api';
 
 import { cachedSection, saveSection } from './section-cache';
@@ -11,12 +12,15 @@ import { refreshNotice } from './use-projects';
  * saved copy at once, then downloads a fresh one when there is signal.
  *
  * `data` is `undefined` while the phone reads its saved copy, and `null` when
- * nothing is saved and nothing could be downloaded.
+ * nothing is saved and nothing could be downloaded. A project made on this phone
+ * that JobLens doesn't have yet has nothing to download: it shows its saved copy,
+ * or `whileWaiting`.
  */
 export function useProjectSection<T>(
   projectId: string,
   section: string,
   download: (projectId: string) => Promise<T>,
+  whileWaiting: T,
 ) {
   const { signOut } = useAuth();
   const [data, setData] = useState<T | null | undefined>(undefined);
@@ -24,6 +28,13 @@ export function useProjectSection<T>(
   const [notice, setNotice] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    if (isLocalId(projectId)) {
+      const saved = await cachedSection<T>(projectId, section);
+      setData(saved?.data ?? whileWaiting);
+      setNotice('Waiting to sync. This project is on JobLens once the phone has signal.');
+
+      return;
+    }
     setRefreshing(true);
     try {
       const fresh = await download(projectId);
@@ -46,7 +57,7 @@ export function useProjectSection<T>(
     } finally {
       setRefreshing(false);
     }
-  }, [download, projectId, section, signOut]);
+  }, [download, projectId, section, signOut, whileWaiting]);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,5 +74,11 @@ export function useProjectSection<T>(
     };
   }, [projectId, section, refresh]);
 
-  return { data, refreshing, notice, refresh };
+  /** Show the saved copy again, after a change made on this phone updated it. */
+  const reload = useCallback(async () => {
+    const saved = await cachedSection<T>(projectId, section);
+    if (saved) setData(saved.data);
+  }, [projectId, section]);
+
+  return { data, refreshing, notice, refresh, reload };
 }

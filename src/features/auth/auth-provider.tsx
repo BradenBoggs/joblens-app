@@ -15,6 +15,8 @@ import { clearStoredToken, getStoredToken, storeToken } from './token-store';
 export type Member = {
   user: { name: string; email: string };
   organization: { public_id: string; name: string };
+  /** What the app may offer this member. Missing from servers older than the field. */
+  permissions?: { create_projects: boolean };
 };
 
 type SignInInput = { email: string; password: string; code?: string };

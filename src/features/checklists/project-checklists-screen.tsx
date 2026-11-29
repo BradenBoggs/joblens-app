@@ -16,6 +16,8 @@ import { type Checklist, type ChecklistItem, downloadChecklists } from './projec
  * A project's Checklists section: each checklist with its progress, opening
  * to show its items. Reading only for now; answering items comes next.
  */
+const noChecklists: Checklist[] = [];
+
 export function ProjectChecklistsScreen() {
   const { projectId } = useCurrentProject();
   const {
@@ -23,7 +25,7 @@ export function ProjectChecklistsScreen() {
     refreshing,
     notice,
     refresh,
-  } = useProjectSection(projectId, 'checklists', downloadChecklists);
+  } = useProjectSection(projectId, 'checklists', downloadChecklists, noChecklists);
   const [open, setOpen] = useState<string | null>(null);
 
   return (

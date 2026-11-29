@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-provider';
 import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/captures';
+import { runChanges, subscribeToChanges } from '@/features/sync/changes';
 import { ApiError } from '@/lib/api';
 
 import {
@@ -34,6 +35,8 @@ export function useProjects() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
+      // New projects and edits made on this phone go first, so the download includes them.
+      await runChanges();
       setProjects(await refreshProjects());
       setNotice(null);
     } catch (error) {
@@ -55,6 +58,9 @@ export function useProjects() {
       return refresh();
     });
   }, [refresh]);
+
+  // New projects made on this phone, and edits, show in the list at once.
+  useEffect(() => subscribeToChanges(() => void cachedProjects().then(setProjects)), []);
 
   useEffect(() => {
     const load = () => void pendingCountsByProject().then(setPendingUploads);

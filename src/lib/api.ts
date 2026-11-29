@@ -1,5 +1,7 @@
 import { getStoredToken } from '@/features/auth/token-store';
 
+import { reportRequestResult } from './connection';
+
 const apiUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '');
 
 /** The server answered with an error, or could not be reached (`status` 0). */
@@ -33,7 +35,7 @@ export function webUrl(path: string): string | null {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   headers?: Record<string, string>;
   token?: string | null;
@@ -60,8 +62,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
+    reportRequestResult(false);
     throw new ApiError('No connection to JobLens.', 0);
   }
+
+  reportRequestResult(true);
 
   if (response.status === 204) {
     return undefined as T;

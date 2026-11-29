@@ -3,14 +3,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { useProjectSection } from '@/features/projects/use-project-section';
 import { type Capture, listCaptures, subscribeToCaptures } from '@/features/uploads/captures';
 
-import { downloadMediaPage, downloadNewestMedia, type MediaItem } from './project-media';
+import {
+  downloadMediaPage,
+  downloadNewestMedia,
+  type MediaItem,
+  type MediaPage,
+} from './project-media';
+
+const noMedia: MediaPage = { data: [], next_page: null };
 
 /**
  * A project's photos and videos: what JobLens has, newest first, plus the
  * photos taken on this phone that have not reached JobLens yet.
  */
 export function useProjectMedia(projectId: string) {
-  const newest = useProjectSection(projectId, 'media', downloadNewestMedia);
+  const newest = useProjectSection(projectId, 'media', downloadNewestMedia, noMedia);
   const [older, setOlder] = useState<MediaItem[]>([]);
   // `undefined` until the newest page says whether there are more.
   const [olderNextPage, setOlderNextPage] = useState<number | null | undefined>(undefined);

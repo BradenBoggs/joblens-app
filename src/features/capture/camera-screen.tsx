@@ -14,6 +14,7 @@ import {
 } from 'react-native-vision-camera';
 
 import { AppText } from '@/components/app-text';
+import { CameraStatusPill } from '@/features/connection/connection-bar';
 import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/captures';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -174,6 +175,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           <AppText variant="caption" style={styles.lightMuted}>
             {waiting > 0 ? `${waiting} waiting to upload` : 'All photos uploaded'}
           </AppText>
+          <CameraStatusPill />
         </View>
         <Pressable
           accessibilityLabel={`Flash ${flash}`}

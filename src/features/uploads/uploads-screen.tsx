@@ -4,6 +4,7 @@ import { File } from 'expo-file-system';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
+import { PendingChangesList } from '@/features/sync/pending-changes-list';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { type Capture, deleteCapture, listCaptures, subscribeToCaptures } from './captures';
@@ -72,6 +73,7 @@ export function UploadsScreen() {
               <AppText variant="label">Try now</AppText>
             </Pressable>
           )}
+          <PendingChangesList />
         </View>
       }
       ListEmptyComponent={

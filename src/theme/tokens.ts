@@ -20,6 +20,9 @@ export const colors = {
   onDark: '#FFFFFF',
   successSoft: '#EAF8EF', // success-subtle
   successText: '#166534', // success-subtle-foreground
+  danger: '#B42318', // destructive
+  infoSoft: '#EAF1FF', // info-subtle (Shared tag, tags and mentions)
+  infoText: '#1D4ED8', // info-subtle-foreground
 } as const;
 
 export const spacing = {

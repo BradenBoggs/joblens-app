@@ -53,12 +53,14 @@ There are two levels, and each has one bottom bar. The bar changes only when you
   - **Home:** recent updates from permitted projects, then recent projects. It is not a business metrics dashboard.
   - **Projects:** find and open permitted projects; project workflows belong within that context.
   - **Account:** identity and access support, the last main tab. Keep billing, team administration, and organization configuration in the desktop app.
-- **Project level:** Media, Checklists, the camera button, Chat and More (`ProjectTabBar`). Every section is built on `ProjectShell`: the project's name with the section under it and a back button that leaves the project, and the project bar below. A project opens on Media, a grid of its photos with the ones still on this phone first; a photo opens full screen over both bars. Checklists are read-only for now. Chat says plainly that it isn't in the app yet. More holds the counts and the project's details; Collections and Requests show a count without a link until the app can open them. On plans without chat, Collections will take the Chat place.
+- **Project level:** Media, Checklists, the camera button, Chat and More (`ProjectTabBar`). Every section is built on `ProjectShell`: the project's name with the section under it and a back button that leaves the project, and the project bar below. A project opens on Media: its collections in a row, then a grid of its photos with the ones still on this phone first; a photo opens full screen over both bars. Selecting photos swaps the top bar for "N selected" and the project bar for one Add to collection button (`ProjectShell` `topBar` and `bottomBar`). Collections and one collection open as pages with a back button. Checklists are read-only for now. Chat says plainly that it isn't in the app yet. More holds the counts, the project's details, Edit details and Close project; Requests shows a count without a link until the app can open them. On plans without chat, Collections will take the Chat place.
 - **Full-screen tasks** (camera, photo viewer) hide both bars.
 
 Things that belong to the whole app stay in the same place at both levels. The notification bell will sit at the top right of every page once the app has a notifications feed; chat belongs to one project, so it lives in the project's bottom bar.
 
 Projects are listed as `ProjectCard`s, in the style of the web app's phone-width project card: preview square, name with an Open or Closed tag, address, and when it last changed. The preview square shows the project's newest photo (the web card's rule) and the meta line its photo count; offline or when the photo's address has expired it falls back to the placeholder icon.
+
+The offline bar (`ConnectionBar`, Figma "App/Connection bar") sits under the top bar of every page and opens Photo uploads. Short confirmations use one toast (`useToast`, Figma "App/Toast"), never a dialog.
 
 Uploading is a status, not a place, so it has no tab. `UploadNotice` shows how many photos are still on the phone, on Home when any are waiting and always on Account, and opens the Photo uploads page.
 

@@ -1,3 +1,4 @@
+import { isLocalId, type LocationFields } from '@/features/sync/change-plan';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
 
@@ -18,6 +19,8 @@ type ProjectPage = { data: Project[]; next_cursor: string | null };
 /** One project as `GET /api/v1/projects/{project}` returns it. */
 export type ProjectDetails = Project & {
   description: string | null;
+  /** The address in parts, for the edit form. Coordinates are left out of the phone's type. */
+  location?: LocationFields | null;
   archived_at: string | null;
   customer_contact: {
     name: string | null;
@@ -29,7 +32,7 @@ export type ProjectDetails = Project & {
   counts: { media: number; collections: number; checklists: number; requests: number };
 };
 
-type ProjectDetailsResponse = {
+export type ProjectDetailsResponse = {
   data: Omit<ProjectDetails, 'counts'>;
   counts: ProjectDetails['counts'];
 };
@@ -68,7 +71,8 @@ export async function refreshProjects(): Promise<Project[]> {
 
   const db = await getDatabase();
   await db.withTransactionAsync(async () => {
-    await db.runAsync('DELETE FROM projects');
+    // Projects made on this phone stay listed until JobLens has created them.
+    await db.runAsync("DELETE FROM projects WHERE public_id NOT LIKE 'local-%'");
     for (const [position, project] of projects.entries()) {
       await db.runAsync(
         'INSERT INTO projects (public_id, name, address, status, updated_at, media_count, thumbnail_url, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -148,10 +152,18 @@ export async function refreshProjectDetails(publicId: string): Promise<ProjectDe
     throw error;
   }
 
+  return saveProjectDetails(response);
+}
+
+/** Save a project the server just returned (a download, or the answer to an edit). */
+export async function saveProjectDetails(
+  response: ProjectDetailsResponse,
+): Promise<ProjectDetails> {
+  const db = await getDatabase();
   const project: ProjectDetails = { ...response.data, counts: response.counts };
   await db.runAsync(
     'INSERT OR REPLACE INTO project_details (public_id, data, refreshed_at) VALUES (?, ?, ?)',
-    publicId,
+    project.public_id,
     JSON.stringify(project),
     new Date().toISOString(),
   );
@@ -162,8 +174,74 @@ export async function refreshProjectDetails(publicId: string): Promise<ProjectDe
     project.address ?? null,
     project.status ?? null,
     project.updated_at ?? null,
-    publicId,
+    project.public_id,
   );
 
   return project;
+}
+
+/**
+ * Show a change made on this phone before JobLens has it: the list row and the
+ * saved details take the new values, and the queued change sends them later.
+ */
+export async function saveLocalProject(project: ProjectDetails, position?: number): Promise<void> {
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT INTO projects (public_id, name, address, status, updated_at, media_count, thumbnail_url, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (public_id) DO UPDATE SET name = excluded.name, address = excluded.address,
+         status = excluded.status, updated_at = excluded.updated_at`,
+      project.public_id,
+      project.name,
+      project.address ?? null,
+      project.status ?? null,
+      project.updated_at ?? null,
+      project.media_count ?? 0,
+      project.thumbnail_url ?? null,
+      position ?? -Date.now(),
+    );
+    await db.runAsync(
+      'INSERT OR REPLACE INTO project_details (public_id, data, refreshed_at) VALUES (?, ?, ?)',
+      project.public_id,
+      JSON.stringify(project),
+      new Date().toISOString(),
+    );
+  });
+}
+
+/**
+ * JobLens created a project that was made on this phone: everything saved under
+ * its phone id (list row, sections, photos waiting to upload) moves to the real id.
+ */
+export async function replaceLocalProject(
+  phoneId: string,
+  response: ProjectDetailsResponse,
+): Promise<void> {
+  const db = await getDatabase();
+  const publicId = response.data.public_id;
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'UPDATE OR REPLACE projects SET public_id = ? WHERE public_id = ?',
+      publicId,
+      phoneId,
+    );
+    await db.runAsync('DELETE FROM project_details WHERE public_id = ?', phoneId);
+    await db.runAsync(
+      'UPDATE OR REPLACE project_sections SET public_id = ? WHERE public_id = ?',
+      publicId,
+      phoneId,
+    );
+    await db.runAsync(
+      'UPDATE captures SET project_public_id = ? WHERE project_public_id = ?',
+      publicId,
+      phoneId,
+    );
+  });
+  await saveProjectDetails(response);
+}
+
+/** Whether the project is still only on this phone. */
+export function isPhoneOnlyProject(publicId: string): boolean {
+  return isLocalId(publicId);
 }

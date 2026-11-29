@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import * as Network from 'expo-network';
 
+import { runChanges } from '@/features/sync/changes';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
 
@@ -42,6 +43,9 @@ export function runUploadQueue(): Promise<void> {
 async function processQueue(): Promise<void> {
   const db = await getDatabase();
 
+  // New projects and other changes go first, so photos of a project made offline have somewhere to go.
+  await runChanges();
+
   // A run that was interrupted (app killed mid-transfer) starts those photos again.
   await db.runAsync(
     `UPDATE captures SET state = 'waiting' WHERE state = 'uploading' AND updated_at < ?`,
@@ -57,7 +61,8 @@ async function processQueue(): Promise<void> {
 
     const concurrency = network.type === Network.NetworkStateType.WIFI ? 6 : 3;
     const batch = await db.getAllAsync<Capture>(
-      `SELECT * FROM captures WHERE state = 'waiting' AND next_attempt_at <= ? ORDER BY captured_at LIMIT ?`,
+      // Photos of a project still only on this phone wait until JobLens has created it.
+      `SELECT * FROM captures WHERE state = 'waiting' AND next_attempt_at <= ? AND project_public_id NOT LIKE 'local-%' ORDER BY captured_at LIMIT ?`,
       Date.now(),
       concurrency,
     );

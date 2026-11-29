@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-provider';
 import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/captures';
+import { isLocalId } from '@/features/sync/change-plan';
+import { runChanges, subscribeToChanges } from '@/features/sync/changes';
 import { ApiError } from '@/lib/api';
 
 import {
@@ -31,8 +33,23 @@ export function useProject(publicId: string) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    if (isLocalId(publicId)) {
+      // Made on this phone: JobLens doesn't have it yet, so show the saved copy.
+      const saved = await cachedProjectDetails(publicId);
+      setProject(saved?.project ?? null);
+      setDetails(saved?.project ?? null);
+      setNotice(
+        saved
+          ? 'Waiting to sync. This project is created on JobLens once the phone has signal.'
+          : null,
+      );
+
+      return;
+    }
     setRefreshing(true);
     try {
+      // Edits made on this phone go first, so the download includes them.
+      await runChanges();
       const fresh = await refreshProjectDetails(publicId);
       if (fresh) {
         setProject(fresh);
@@ -75,6 +92,20 @@ export function useProject(publicId: string) {
       cancelled = true;
     };
   }, [publicId, refresh]);
+
+  // A change made on this phone (or its answer from JobLens) updates the saved copy; show it.
+  useEffect(
+    () =>
+      subscribeToChanges(() => {
+        void cachedProjectDetails(publicId).then((saved) => {
+          if (saved) {
+            setProject(saved.project);
+            setDetails(saved.project);
+          }
+        });
+      }),
+    [publicId],
+  );
 
   useEffect(() => {
     const load = () =>
