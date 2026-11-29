@@ -1,5 +1,5 @@
 import { type Href, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -15,13 +15,10 @@ import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { BottomBar } from '@/components/shell/bottom-bar';
 import { TopBar, TopBarButton, TopBarTitle } from '@/components/shell/top-bar';
-import { useToast } from '@/components/toast';
 import { CollectionTile } from '@/features/collections/collection-cards';
-import { addToCollection, createCollection } from '@/features/collections/collection-changes';
-import { AddToCollectionSheet } from '@/features/collections/collection-sheets';
+import { subscribeToCollectionAdds } from '@/features/collections/collection-changes';
 import type { MediaCollection } from '@/features/collections/collections';
 import { useCollections } from '@/features/collections/use-collections';
-import { useConnection } from '@/features/connection/connection-provider';
 import { useCurrentProject } from '@/features/projects/project-context';
 import { ProjectShell } from '@/features/projects/project-shell';
 import type { Capture } from '@/features/uploads/captures';
@@ -50,8 +47,6 @@ type Tile = { key: string; waiting: Capture } | { key: string; item: MediaItem }
  */
 export function ProjectMediaScreen() {
   const router = useRouter();
-  const toast = useToast();
-  const { offline } = useConnection();
   const { projectId, project, details } = useCurrentProject();
   const { width } = useWindowDimensions();
   const { items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
@@ -59,7 +54,6 @@ export function ProjectMediaScreen() {
   const { collections, refresh: refreshCollections } = useCollections(projectId);
   const [viewing, setViewing] = useState<MediaItem | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
-  const [picking, setPicking] = useState(false);
 
   const { gridWidth, size } = gridSize(width);
   const selecting = selected !== null;
@@ -82,17 +76,14 @@ export function ProjectMediaScreen() {
       return next;
     });
 
-  const finish = async (collection: Pick<MediaCollection, 'public_id' | 'name'>) => {
-    const ids = [...(selected ?? [])];
-    setPicking(false);
-    setSelected(null);
-    await addToCollection(projectId, ids, collection);
-    toast({
-      title: `Added ${ids.length} ${ids.length === 1 ? 'photo' : 'photos'} to ${collection.name}.`,
-      message: offline ? 'It syncs when you have signal.' : undefined,
-      offline,
+  // Adding photos to a collection ends select mode.
+  useEffect(() => subscribeToCollectionAdds(() => setSelected(null)), []);
+
+  const addSelected = () =>
+    router.push({
+      pathname: '/projects/[projectId]/collections/add',
+      params: { projectId, media: [...(selected ?? [])].join(',') },
     });
-  };
 
   const openCollection = (collection: MediaCollection) =>
     router.push(`/projects/${projectId}/collections/${collection.public_id}` as Href);
@@ -116,7 +107,7 @@ export function ProjectMediaScreen() {
           label="Add to collection"
           icon="albums-outline"
           disabled={selected.size === 0}
-          onPress={() => setPicking(true)}
+          onPress={addSelected}
         />
       </View>
     </BottomBar>
@@ -251,16 +242,6 @@ export function ProjectMediaScreen() {
         />
       )}
       <MediaViewer item={viewing} onClose={() => setViewing(null)} />
-      <AddToCollectionSheet
-        visible={picking}
-        count={selected?.size ?? 0}
-        collections={collections}
-        onClose={() => setPicking(false)}
-        onPick={(collection) => void finish(collection)}
-        onCreate={(name) =>
-          void createCollection(projectId, name).then((collection) => finish(collection))
-        }
-      />
     </ProjectShell>
   );
 }
