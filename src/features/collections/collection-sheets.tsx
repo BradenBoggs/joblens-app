@@ -9,6 +9,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -18,7 +19,10 @@ import { colors, layout, spacing } from '@/theme/tokens';
 
 import type { MediaCollection } from './collections';
 
-/** A sheet that rises from the bottom over the page, closed by tapping outside or Cancel. */
+/**
+ * A sheet that rises from the bottom over the page, closed by tapping outside or
+ * Cancel. The backdrop fades in while the sheet slides up.
+ */
 function Sheet({
   visible,
   title,
@@ -33,7 +37,7 @@ function Sheet({
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -44,7 +48,10 @@ function Sheet({
           accessibilityLabel="Close"
           onPress={onClose}
         />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+        <Animated.View
+          entering={SlideInDown.duration(250)}
+          style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}
+        >
           <View style={styles.header}>
             <AppText variant="heading" accessibilityRole="header" style={styles.flex}>
               {title}
@@ -56,7 +63,7 @@ function Sheet({
             </Pressable>
           </View>
           {children}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -222,7 +229,7 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(17, 24, 39, 0.4)' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   sheet: {
     gap: spacing.lg,
     paddingTop: spacing.xl,

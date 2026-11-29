@@ -23,6 +23,8 @@ export const colors = {
   danger: '#B42318', // destructive
   infoSoft: '#EAF1FF', // info-subtle (Shared tag, tags and mentions)
   infoText: '#1D4ED8', // info-subtle-foreground
+  /** The dark backdrop behind a sheet. */
+  scrim: 'rgba(17, 24, 39, 0.6)',
 } as const;
 
 export const spacing = {
