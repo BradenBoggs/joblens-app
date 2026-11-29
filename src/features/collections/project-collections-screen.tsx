@@ -1,5 +1,4 @@
 import { type Href, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -8,34 +7,17 @@ import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
 import { TopBarButton } from '@/components/shell/top-bar';
 import { SkeletonRows } from '@/components/skeleton';
-import { useToast } from '@/components/toast';
-import { useConnection } from '@/features/connection/connection-provider';
 import { useProject } from '@/features/projects/use-project';
 import { layout, spacing } from '@/theme/tokens';
 
 import { CollectionCard } from './collection-cards';
-import { createCollection } from './collection-changes';
-import { NewCollectionSheet } from './collection-sheets';
 import { useCollections } from './use-collections';
 
 /** All of a project's collections, by name, with New collection. Opened from Media and More. */
 export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
   const router = useRouter();
-  const toast = useToast();
-  const { offline } = useConnection();
   const { project } = useProject(projectId);
   const { collections, refreshing, notice, refresh } = useCollections(projectId);
-  const [creating, setCreating] = useState(false);
-
-  const create = async (name: string) => {
-    setCreating(false);
-    await createCollection(projectId, name);
-    toast({
-      title: `Collection ${name} created.`,
-      message: offline ? 'It syncs when you have signal.' : undefined,
-      offline,
-    });
-  };
 
   return (
     <AppShell
@@ -45,7 +27,16 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           title="Collections"
           subtitle={project?.name}
           actions={
-            <TopBarButton icon="add" label="New collection" onPress={() => setCreating(true)} />
+            <TopBarButton
+              icon="add"
+              label="New collection"
+              onPress={() =>
+                router.push({
+                  pathname: '/projects/[projectId]/collections/new',
+                  params: { projectId },
+                })
+              }
+            />
           }
         />
       }
@@ -90,12 +81,6 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           )}
         />
       )}
-      <NewCollectionSheet
-        visible={creating}
-        existingNames={(collections ?? []).map((collection) => collection.name)}
-        onClose={() => setCreating(false)}
-        onCreate={(name) => void create(name)}
-      />
     </AppShell>
   );
 }

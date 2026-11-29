@@ -61,6 +61,14 @@ export default function RootLayout() {
   );
 }
 
+/** Native form sheets: the platform animates them and keeps them above the keyboard. */
+const sheetOptions = {
+  presentation: 'formSheet',
+  sheetAllowedDetents: 'fitToContents',
+  sheetGrabberVisible: true,
+  sheetCornerRadius: 16,
+} as const;
+
 function AppNavigator() {
   const { status } = useAuth();
   const signedIn = status === 'signed-in';
@@ -87,6 +95,8 @@ function AppNavigator() {
         <Stack.Screen name="projects/[projectId]/edit" />
         <Stack.Screen name="projects/[projectId]/collections/index" />
         <Stack.Screen name="projects/[projectId]/collections/[collectionId]" />
+        <Stack.Screen name="projects/[projectId]/collections/new" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/collections/add" options={sheetOptions} />
         <Stack.Screen
           name="projects/[projectId]/camera"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}

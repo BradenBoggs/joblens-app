@@ -32,6 +32,18 @@ export async function createCollection(projectId: string, name: string): Promise
   return collection;
 }
 
+type AddListener = () => void;
+const addListeners = new Set<AddListener>();
+
+/** Called after photos are queued for a collection, so Media can leave select mode. */
+export function subscribeToCollectionAdds(listener: AddListener): () => void {
+  addListeners.add(listener);
+
+  return () => {
+    addListeners.delete(listener);
+  };
+}
+
 /** The server takes up to 100 photos per request. */
 const BATCH = 100;
 
@@ -48,4 +60,5 @@ export async function addToCollection(
       collection_name: collection.name,
     });
   }
+  addListeners.forEach((listener) => listener());
 }
