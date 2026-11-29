@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     pointerEvents: 'box-none',
   },
   title: { alignItems: 'center', maxWidth: '100%' },
-  below: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  below: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.sm },
   button: {
     width: shell.barButton,
     height: shell.barButton,

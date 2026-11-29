@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Image, StyleSheet } from 'react-native';
 
 import { TopBar } from '@/components/shell/top-bar';
-import { shell } from '@/theme/tokens';
+import { shell, spacing } from '@/theme/tokens';
 
 type MainTopBarProps = {
   /** Slot for TopBarButtons on the right. */
@@ -29,5 +29,11 @@ export function MainTopBar({ actions, below }: MainTopBarProps) {
 }
 
 const styles = StyleSheet.create({
-  mark: { width: shell.brandMark, height: shell.brandMark, borderRadius: shell.brandMarkRadius },
+  mark: {
+    width: shell.brandMark,
+    height: shell.brandMark,
+    borderRadius: shell.brandMarkRadius,
+    // The bar is inset 12 pt for icon buttons' 40 pt boxes; the mark has no box, so it moves in to the 20 pt edge.
+    marginLeft: spacing.gutter - shell.barPadding,
+  },
 });

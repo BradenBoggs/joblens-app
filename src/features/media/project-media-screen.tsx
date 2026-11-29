@@ -186,6 +186,7 @@ export function ProjectMediaScreen() {
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
+                    style={styles.collectionScroll}
                     contentContainerStyle={styles.collectionRow}
                   >
                     {(collections ?? []).map((collection) => (
@@ -268,16 +269,13 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   content: { alignSelf: 'center', gap: GRID_GAP, paddingBottom: spacing.xxl, flexGrow: 1 },
   row: { flexDirection: 'row', gap: GRID_GAP },
-  header: {
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    gap: spacing.lg,
-  },
+  header: { paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.lg },
   collections: { gap: spacing.md },
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   link: { color: colors.infoText },
-  collectionRow: { gap: spacing.md, paddingRight: spacing.gutter },
-  empty: { padding: spacing.gutter },
+  // The row scrolls to the screen's edge, and starts and ends on the 20 pt edge.
+  collectionScroll: { marginHorizontal: -spacing.gutter },
+  collectionRow: { gap: spacing.md, paddingHorizontal: spacing.gutter },
+  empty: { paddingVertical: spacing.lg },
   selectBar: { flex: 1, paddingHorizontal: spacing.gutter, paddingBottom: spacing.sm },
 });

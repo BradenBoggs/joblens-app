@@ -8,11 +8,12 @@ import { colors, layout, spacing } from '@/theme/tokens';
 import type { MediaItem } from './project-media';
 
 export const GRID_COLUMNS = 3;
-export const GRID_GAP = 2;
+/** The space between tiles, as on Figma "App · Media". */
+export const GRID_GAP = 4;
 
-/** The width of the grid and of one square tile on this screen. */
+/** The width of the grid (inside the 20 pt edge every page uses) and of one square tile. */
 export function gridSize(windowWidth: number): { gridWidth: number; size: number } {
-  const gridWidth = Math.min(windowWidth, layout.contentWidth);
+  const gridWidth = Math.min(windowWidth, layout.contentWidth) - spacing.gutter * 2;
 
   return {
     gridWidth,
@@ -95,7 +96,7 @@ export function WaitingTile({ capture, size }: { capture: Capture; size: number 
 export function MediaSkeleton({ size }: { size: number }) {
   return (
     <View
-      style={styles.skeleton}
+      style={[styles.skeleton, { width: size * GRID_COLUMNS + GRID_GAP * (GRID_COLUMNS - 1) }]}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Loading"
@@ -154,5 +155,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checked: { backgroundColor: colors.secondary, borderColor: colors.onDark },
-  skeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, alignSelf: 'center' },
+  skeleton: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: GRID_GAP,
+    alignSelf: 'center',
+    paddingTop: spacing.lg,
+  },
 });

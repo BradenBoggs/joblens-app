@@ -177,8 +177,10 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     maxWidth: layout.contentWidth,
     gap: GRID_GAP,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
     flexGrow: 1,
   },
   row: { flexDirection: 'row', gap: GRID_GAP },
-  notice: { padding: spacing.gutter },
+  notice: { paddingVertical: spacing.lg },
 });
