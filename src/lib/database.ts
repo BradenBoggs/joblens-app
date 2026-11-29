@@ -64,6 +64,16 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
   `);
 
+  // Columns added after the first release. user_version records which have run on this phone.
+  const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  if ((version?.user_version ?? 0) < 1) {
+    await db.execAsync(`
+      ALTER TABLE projects ADD COLUMN media_count INTEGER;
+      ALTER TABLE projects ADD COLUMN thumbnail_url TEXT;
+      PRAGMA user_version = 1;
+    `);
+  }
+
   return db;
 }
 

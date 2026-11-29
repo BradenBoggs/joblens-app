@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -16,9 +17,8 @@ type ProjectCardProps = {
 
 /**
  * The project card, in the same style as the web app's phone-width card:
- * a preview square, the name with its Open or Closed tag, the address, and
- * when it last changed. Photo and checklist counts join it when the project
- * list from the server includes them.
+ * the newest photo, the name with its Open or Closed tag, the address, the
+ * photo count and when it last changed.
  */
 export function ProjectCard({
   project,
@@ -28,6 +28,17 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const closed = project.status === 'closed';
   const updated = formatUpdated(project.updated_at);
+  // The address expires and can't load offline; fall back to the placeholder icon.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const thumbnail =
+    project.thumbnail_url && project.thumbnail_url !== failedUrl ? project.thumbnail_url : null;
+  const photos = project.media_count ?? null;
+  const meta = [
+    photos === null ? null : `${photos} ${photos === 1 ? 'photo' : 'photos'}`,
+    updated ? `Updated ${updated}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Pressable
@@ -37,7 +48,16 @@ export function ProjectCard({
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.preview}>
-        <Ionicons name="images-outline" size={24} color={colors.placeholder} />
+        {thumbnail ? (
+          <Image
+            source={{ uri: thumbnail }}
+            style={styles.image}
+            onError={() => setFailedUrl(thumbnail)}
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <Ionicons name="images-outline" size={24} color={colors.placeholder} />
+        )}
       </View>
       <View style={styles.text}>
         <View style={styles.titleRow}>
@@ -67,11 +87,15 @@ export function ProjectCard({
               {waitingToUpload} {waitingToUpload === 1 ? 'photo' : 'photos'} waiting to upload
             </AppText>
           </View>
-        ) : updated ? (
+        ) : meta ? (
           <View style={styles.meta}>
-            <Ionicons name="time-outline" size={14} color={colors.muted} />
+            <Ionicons
+              name={photos === null ? 'time-outline' : 'images-outline'}
+              size={14}
+              color={colors.muted}
+            />
             <AppText variant="micro" muted>
-              Updated {updated}
+              {meta}
             </AppText>
           </View>
         ) : null}
@@ -115,7 +139,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
+  image: { width: '100%', height: '100%' },
   text: { flex: 1, gap: spacing.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1 },

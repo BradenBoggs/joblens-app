@@ -7,6 +7,10 @@ export type Project = {
   address: string | null;
   status: string | null;
   updated_at: string | null;
+  /** Accepted photos and videos. Missing from servers older than the field. */
+  media_count?: number | null;
+  /** The newest photo, as a private address that stops working after a short while. */
+  thumbnail_url?: string | null;
 };
 
 type ProjectPage = { data: Project[]; next_cursor: string | null };
@@ -37,7 +41,7 @@ export async function cachedProjects(): Promise<Project[]> {
   const db = await getDatabase();
 
   return db.getAllAsync<Project>(
-    'SELECT public_id, name, address, status, updated_at FROM projects ORDER BY position',
+    'SELECT public_id, name, address, status, updated_at, media_count, thumbnail_url FROM projects ORDER BY position',
   );
 }
 
@@ -45,7 +49,7 @@ export async function cachedProject(publicId: string): Promise<Project | null> {
   const db = await getDatabase();
 
   return db.getFirstAsync<Project>(
-    'SELECT public_id, name, address, status, updated_at FROM projects WHERE public_id = ?',
+    'SELECT public_id, name, address, status, updated_at, media_count, thumbnail_url FROM projects WHERE public_id = ?',
     publicId,
   );
 }
@@ -67,12 +71,14 @@ export async function refreshProjects(): Promise<Project[]> {
     await db.runAsync('DELETE FROM projects');
     for (const [position, project] of projects.entries()) {
       await db.runAsync(
-        'INSERT INTO projects (public_id, name, address, status, updated_at, position) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO projects (public_id, name, address, status, updated_at, media_count, thumbnail_url, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         project.public_id,
         project.name,
         project.address ?? null,
         project.status ?? null,
         project.updated_at ?? null,
+        project.media_count ?? null,
+        project.thumbnail_url ?? null,
         position,
       );
     }
