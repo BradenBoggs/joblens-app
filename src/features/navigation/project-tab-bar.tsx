@@ -22,12 +22,12 @@ const media: Section = {
 const checklists: Section = {
   pathname: '/projects/[projectId]/checklists',
   label: 'Checklists',
-  icon: 'square-check-big',
+  icon: 'clipboard-check',
 };
 const chat: Section = {
   pathname: '/projects/[projectId]/chat',
   label: 'Chat',
-  icon: 'message-circle',
+  icon: 'messages-square',
 };
 const more: Section = {
   pathname: '/projects/[projectId]/more',

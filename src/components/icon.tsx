@@ -1,7 +1,7 @@
 import {
   Camera,
   Check,
-  CheckCheck,
+  Archive,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -17,24 +17,25 @@ import {
   Compass,
   Ellipsis,
   FolderOpen,
-  Folders,
+  Folder,
   House,
   Image,
   Images,
+  Link2,
   type LucideIcon,
   Mail,
-  MessageCircle,
-  MessageCircleMore,
-  Navigation,
+  MessagesSquare,
+  MessageSquare,
+  MapPin,
   Phone,
   Play,
   Plus,
   RefreshCw,
-  RotateCcw,
+  ArchiveRestore,
   Search,
-  SquareCheckBig,
-  SquarePen,
-  User,
+  ClipboardCheck,
+  Pencil,
+  UserRound,
   Video,
   X,
   Zap,
@@ -43,13 +44,14 @@ import {
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /**
- * Every icon the app uses, by its Lucide name (the web app uses the same set).
- * Add an icon here before using it, so the app's icons stay one family.
+ * Every icon the app uses, by its Lucide name. Use the icon the web app uses for
+ * the same thing (Media is `images`, Collections is `folder`, Checklists is
+ * `clipboard-check`, Chat is `messages-square`), and add it here before using it.
  */
 const icons = {
   camera: Camera,
   check: Check,
-  'check-check': CheckCheck,
+  archive: Archive,
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,
@@ -65,23 +67,24 @@ const icons = {
   compass: Compass,
   ellipsis: Ellipsis,
   'folder-open': FolderOpen,
-  folders: Folders,
+  folder: Folder,
   house: House,
   image: Image,
   images: Images,
+  'link-2': Link2,
   mail: Mail,
-  'message-circle': MessageCircle,
-  'message-circle-more': MessageCircleMore,
-  navigation: Navigation,
+  'messages-square': MessagesSquare,
+  'message-square': MessageSquare,
+  'map-pin': MapPin,
   phone: Phone,
   play: Play,
   plus: Plus,
   'refresh-cw': RefreshCw,
-  'rotate-ccw': RotateCcw,
+  'archive-restore': ArchiveRestore,
   search: Search,
-  'square-check-big': SquareCheckBig,
-  'square-pen': SquarePen,
-  user: User,
+  'clipboard-check': ClipboardCheck,
+  pencil: Pencil,
+  'user-round': UserRound,
   video: Video,
   x: X,
   zap: Zap,
@@ -90,10 +93,10 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 
-/** The one line weight for every icon, at any size. Change it here to change the whole app. */
-export const ICON_STROKE = 2.25;
+/** The one line weight for every icon: Lucide's 2, as on the web. Change it here to change the whole app. */
+export const ICON_STROKE = 2;
 /** The heavier weight that marks the current tab. */
-export const ICON_STROKE_STRONG = 2.75;
+export const ICON_STROKE_STRONG = 2.5;
 
 type IconProps = {
   name: IconName;

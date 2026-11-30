@@ -88,7 +88,7 @@ export function CollectionPicker({ collections, onPick, onNew }: CollectionPicke
       {(collections ?? []).map((collection) => (
         <Row
           key={collection.public_id}
-          icon="folders"
+          icon="folder"
           label={collection.name}
           detail={
             collection.waiting
@@ -113,7 +113,7 @@ function Row({
   detail,
   onPress,
 }: {
-  icon: 'plus' | 'folders';
+  icon: 'plus' | 'folder';
   label: string;
   detail?: string;
   onPress: () => void;
