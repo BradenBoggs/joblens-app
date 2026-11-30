@@ -12,11 +12,13 @@ import { apiRequest, setUnauthorizedHandler } from '@/lib/api';
 import { clearLocalData, getDatabase } from '@/lib/database';
 import { queryClient } from '@/lib/query-client';
 import { queryPersister } from '@/lib/query-persister';
+import { setReportingMember } from '@/lib/sentry';
 
 import { clearStoredToken, getStoredToken, storeToken } from './token-store';
 
 export type Member = {
-  user: { name: string; email: string };
+  /** `public_id` is missing from servers older than the field. */
+  user: { public_id?: string; name: string; email: string };
   organization: { public_id: string; name: string };
   /** What the app may offer this member. Missing from servers older than the field. */
   permissions?: { create_projects: boolean };
@@ -49,6 +51,8 @@ const MEMBER_KEY = 'member';
 export function AuthProvider({ children }: PropsWithChildren) {
   const [status, setStatus] = useState<AuthState['status']>('loading');
   const [member, setMember] = useState<Member | null>(null);
+
+  useEffect(() => setReportingMember(member?.user.public_id ?? null), [member]);
 
   useEffect(() => {
     void (async () => {
