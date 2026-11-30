@@ -67,6 +67,15 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     `);
   }
 
+  // How each photo was added, sent with its upload. Before this, only the camera saved a position.
+  if ((version?.user_version ?? 0) < 3) {
+    await db.execAsync(`
+      ALTER TABLE captures ADD COLUMN capture_source TEXT;
+      UPDATE captures SET capture_source = 'phone_camera' WHERE latitude IS NOT NULL;
+      PRAGMA user_version = 3;
+    `);
+  }
+
   return db;
 }
 

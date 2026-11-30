@@ -36,7 +36,6 @@ import {
   MediaTile,
   WaitingTile,
 } from './media-grid';
-import { MediaViewer } from './media-viewer';
 import type { MediaItem } from './project-media';
 import { useProjectMedia } from './use-project-media';
 
@@ -58,7 +57,6 @@ export function ProjectMediaScreen() {
   const { addFromLibrary } = useAddFromLibrary(
     project ? { public_id: projectId, name: project.name } : null,
   );
-  const [viewing, setViewing] = useState<MediaItem | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
 
   const { edge, size } = gridSize(width);
@@ -246,7 +244,14 @@ export function ProjectMediaScreen() {
                   item={tile.item}
                   size={size}
                   selected={selecting ? selected.has(tile.item.public_id) : null}
-                  onPress={() => (selecting ? toggle(tile.item) : setViewing(tile.item))}
+                  onPress={() =>
+                    selecting
+                      ? toggle(tile.item)
+                      : router.push({
+                          pathname: '/projects/[projectId]/media/[mediaId]',
+                          params: { projectId, mediaId: tile.item.public_id },
+                        })
+                  }
                   onLongPress={
                     selecting ? undefined : () => setSelected(new Set([tile.item.public_id]))
                   }
@@ -256,7 +261,6 @@ export function ProjectMediaScreen() {
           )}
         />
       )}
-      <MediaViewer item={viewing} onClose={() => setViewing(null)} />
     </ProjectShell>
   );
 }

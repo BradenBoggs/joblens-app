@@ -7,6 +7,7 @@ import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
 
 import { type Capture, updateCapture } from './captures';
+import { uploadSource } from './upload-source';
 
 type UploadAuthorization = {
   multipart: boolean;
@@ -109,6 +110,7 @@ async function sendCapture(capture: Capture): Promise<SendResult> {
           filename: capture.filename,
           content_type: capture.content_type,
           size: capture.size,
+          ...uploadSource(capture),
         },
       },
     );

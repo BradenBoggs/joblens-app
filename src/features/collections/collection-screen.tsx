@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -16,8 +16,6 @@ import {
   MediaSkeleton,
   MediaTile,
 } from '@/features/media/media-grid';
-import { MediaViewer } from '@/features/media/media-viewer';
-import type { MediaItem } from '@/features/media/project-media';
 import { spacing } from '@/theme/tokens';
 
 import { useCollectionMedia } from './use-collection-media';
@@ -33,11 +31,11 @@ export function CollectionScreen({
   projectId: string;
   collectionId: string;
 }) {
+  const router = useRouter();
   const { width } = useWindowDimensions();
   const { edge, size } = gridSize(width);
   const { collection, items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
     useCollectionMedia(projectId, collectionId);
-  const [viewing, setViewing] = useState<MediaItem | null>(null);
 
   return (
     <AppShell
@@ -102,12 +100,20 @@ export function CollectionScreen({
           ListFooterComponentStyle={styles.footer}
           renderItem={({ item, index }) => (
             <GridCell index={index}>
-              <MediaTile item={item} size={size} onPress={() => setViewing(item)} />
+              <MediaTile
+                item={item}
+                size={size}
+                onPress={() =>
+                  router.push({
+                    pathname: '/projects/[projectId]/media/[mediaId]',
+                    params: { projectId, mediaId: item.public_id, collection: collectionId },
+                  })
+                }
+              />
             </GridCell>
           )}
         />
       )}
-      <MediaViewer item={viewing} onClose={() => setViewing(null)} />
     </AppShell>
   );
 }
