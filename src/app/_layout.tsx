@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 
 import { ToastProvider } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { registerChatChanges } from '@/features/chat/chat-changes';
 import { registerCollectionChanges } from '@/features/collections/collection-changes';
 import { registerNotificationChanges } from '@/features/notifications/notification-changes';
 import { ConnectionProvider } from '@/features/connection/connection-provider';
@@ -25,6 +26,7 @@ void SplashScreen.preventAutoHideAsync();
 // Each feature tells the change queue what to do with its own kind of change.
 registerProjectChanges();
 registerCollectionChanges();
+registerChatChanges();
 registerNotificationChanges();
 
 const theme = {
