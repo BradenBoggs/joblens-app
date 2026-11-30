@@ -1,5 +1,5 @@
 import Echo from 'laravel-echo';
-import Pusher from 'pusher-js/react-native';
+import * as PusherModule from 'pusher-js/react-native';
 import { useEffect, useState } from 'react';
 
 import { getStoredToken } from '@/features/auth/token-store';
@@ -14,6 +14,15 @@ export type ChatEvent = {
   message: string;
   action: 'created' | 'updated' | 'deleted';
 };
+
+/**
+ * pusher-js's React Native build exports the class as `Pusher` on a CommonJS module, while
+ * its types declare a default export; a default import is then the module object, which
+ * Echo can't construct ("Object cannot be used as a constructor"). This takes the class itself.
+ */
+const Pusher =
+  (PusherModule as unknown as { Pusher?: typeof PusherModule.default }).Pusher ??
+  PusherModule.default;
 
 let echo: Echo<'reverb'> | null = null;
 let configuredFor: string | null = null;
