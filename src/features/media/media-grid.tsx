@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { listEdge } from '@/components/list-layout';
 import { Skeleton } from '@/components/skeleton';
 import type { Capture } from '@/features/uploads/captures';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, layout, spacing } from '@/theme/tokens';
 
 import type { MediaItem } from './project-media';
 
