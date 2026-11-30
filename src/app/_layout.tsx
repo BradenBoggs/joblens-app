@@ -8,7 +8,9 @@ import { useEffect } from 'react';
 
 import { ToastProvider } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { registerChatChanges } from '@/features/chat/chat-changes';
 import { registerCollectionChanges } from '@/features/collections/collection-changes';
+import { registerNotificationChanges } from '@/features/notifications/notification-changes';
 import { ConnectionProvider } from '@/features/connection/connection-provider';
 import { registerProjectChanges } from '@/features/projects/project-changes';
 import { registerBackgroundUploads } from '@/features/uploads/background-upload-task';
@@ -24,6 +26,8 @@ void SplashScreen.preventAutoHideAsync();
 // Each feature tells the change queue what to do with its own kind of change.
 registerProjectChanges();
 registerCollectionChanges();
+registerChatChanges();
+registerNotificationChanges();
 
 const theme = {
   ...DefaultTheme,
@@ -91,6 +95,8 @@ function AppNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="uploads" />
+        <Stack.Screen name="notifications/index" />
+        <Stack.Screen name="notifications/turn-on" options={sheetOptions} />
         <Stack.Screen name="projects/new" />
         <Stack.Screen name="projects/[projectId]/(sections)" />
         <Stack.Screen name="projects/[projectId]/edit" />

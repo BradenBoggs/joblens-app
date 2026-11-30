@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 
+import { disconnectChat } from '@/features/chat/chat-realtime';
 import { apiRequest, setUnauthorizedHandler } from '@/lib/api';
 import { clearLocalData, getDatabase } from '@/lib/database';
 import { queryClient } from '@/lib/query-client';
@@ -19,6 +20,13 @@ export type Member = {
   organization: { public_id: string; name: string };
   /** What the app may offer this member. Missing from servers older than the field. */
   permissions?: { create_projects: boolean };
+  /** Paid features this workspace has. Missing from servers older than the field. */
+  features?: { chat: boolean };
+  /** How the chat stays current: Reverb when `realtime` is set, else polling. */
+  chat?: {
+    poll_seconds: number;
+    realtime: { key: string; host: string; port: number; scheme: string } | null;
+  } | null;
 };
 
 type SignInInput = { email: string; password: string; code?: string };
@@ -116,6 +124,7 @@ export function useAuth(): AuthState {
 }
 
 async function forgetDownloadedData(): Promise<void> {
+  disconnectChat();
   queryClient.clear();
   await queryPersister.removeClient();
 }

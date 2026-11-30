@@ -36,6 +36,8 @@ type BottomBarItemProps = {
   active?: boolean;
   /** A count shown on the icon. Hidden at zero. */
   badge?: number;
+  /** A small dot for something new without a count, such as unread chat. */
+  dot?: boolean;
   onPress: () => void;
 };
 
@@ -45,13 +47,14 @@ export function BottomBarItem({
   label,
   active = false,
   badge = 0,
+  dot = false,
   onPress,
 }: BottomBarItemProps) {
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={badge > 0 ? `${label}, ${badge}` : label}
+      accessibilityLabel={badge > 0 ? `${label}, ${badge}` : dot ? `${label}, new` : label}
       onPress={onPress}
       style={styles.item}
     >
@@ -70,6 +73,8 @@ export function BottomBarItem({
                   {badge > 99 ? '99+' : badge}
                 </AppText>
               </View>
+            ) : dot ? (
+              <View style={styles.dot} />
             ) : null}
           </View>
           <AppText
@@ -156,6 +161,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   badgeText: { color: colors.onBrand, fontWeight: '600' },
+  dot: {
+    position: 'absolute',
+    top: 0,
+    left: 30,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: colors.background,
+    backgroundColor: colors.brand,
+  },
   // Lifts the button above the bar's top edge.
   actionSlot: { flex: 1, alignItems: 'center', marginTop: -shell.actionLift },
   // The white border separates it from content behind.
