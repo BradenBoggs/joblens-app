@@ -51,7 +51,17 @@
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }
-      ]
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "JobLens saves project photos and videos to your Photos when you choose Save to Photos.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo", "video"]
+        }
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true

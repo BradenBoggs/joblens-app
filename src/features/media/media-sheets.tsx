@@ -11,6 +11,7 @@ import { useConnection } from '@/features/connection/connection-provider';
 import { ApiError } from '@/lib/api';
 import { colors, layout, spacing } from '@/theme/tokens';
 
+import { PhotosAccessDenied, fileUrl, saveToPhotos, shareMedia } from './media-file';
 import { useViewerMedia } from './use-viewer-media';
 
 type SheetProps = { projectId: string; mediaId: string; collectionId?: string };
@@ -18,9 +19,37 @@ type SheetProps = { projectId: string; mediaId: string; collectionId?: string };
 /** The viewer's ⋯ sheet: every action for one photo or video. Delete shows only when the user may delete it. */
 export function MediaActionsSheet({ projectId, mediaId, collectionId }: SheetProps) {
   const router = useRouter();
+  const toast = useToast();
+  const { offline } = useConnection();
   const { item } = useViewerMedia(projectId, mediaId, collectionId);
   const params = { projectId, mediaId, ...(collectionId ? { collection: collectionId } : {}) };
   const noun = item?.kind === 'video' ? 'video' : 'photo';
+
+  // Save and Share close the sheet first, then report back with a toast.
+  const withFile = (work: () => Promise<void>, done?: string) => {
+    router.back();
+    if (offline) {
+      toast({
+        title: 'This needs a connection.',
+        message: 'Try again when you have signal.',
+        offline: true,
+      });
+
+      return;
+    }
+    work()
+      .then(() => done && toast({ title: done }))
+      .catch((error: unknown) =>
+        toast(
+          error instanceof PhotosAccessDenied
+            ? {
+                title: "JobLens can't add to Photos.",
+                message: 'Allow it in Settings, then try again.',
+              }
+            : { title: `This ${noun} couldn't be loaded.`, message: 'Try again in a moment.' },
+        ),
+      );
+  };
 
   // Each action replaces this sheet, so two sheets never stack.
   const actions: { icon: IconName; label: string; onPress: () => void; hidden?: boolean }[] = [
@@ -39,6 +68,18 @@ export function MediaActionsSheet({ projectId, mediaId, collectionId }: SheetPro
           pathname: '/projects/[projectId]/collections/add',
           params: { projectId, media: mediaId },
         }),
+    },
+    {
+      icon: 'download',
+      label: 'Save to Photos',
+      hidden: !item || !fileUrl(item),
+      onPress: () => item && withFile(() => saveToPhotos(item), 'Saved to Photos.'),
+    },
+    {
+      icon: 'share',
+      label: 'Share',
+      hidden: !item || !fileUrl(item),
+      onPress: () => item && withFile(() => shareMedia(item)),
     },
     {
       icon: 'info',

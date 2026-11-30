@@ -1,17 +1,12 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import {
-  Directions,
-  GestureDetector,
-  GestureHandlerRootView,
-  useExclusiveGestures,
-  useFlingGesture,
-  useTapGesture,
-} from 'react-native-gesture-handler';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fitContainer, Gallery } from 'react-native-zoom-toolkit';
 
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icon';
@@ -29,15 +24,19 @@ type MediaViewerScreenProps = {
   collectionId?: string;
 };
 
+/** Load the next page when the viewer is this close to the last loaded photo. */
+const LOAD_MORE_WITHIN = 3;
+
 /**
  * A photo or video full screen, over both bars. Top: close, its place in the
- * project, and ⋯ with every action. Bottom: who added it, when, and how. Swipe up
- * for details, swipe down to close, tap to hide or show the bars.
+ * project, and ⋯ with every action. Bottom: who added it, when, and how. Swipe
+ * left or right between photos, pinch or double-tap to zoom, swipe up for
+ * details, swipe down to close, tap to hide or show the bars.
  */
 export function MediaViewerScreen({ projectId, mediaId, collectionId }: MediaViewerScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { projectName, items, index, item, empty } = useViewerMedia(
+  const { projectName, items, index, item, show, loading, empty, loadMore } = useViewerMedia(
     projectId,
     mediaId,
     collectionId,
@@ -54,21 +53,11 @@ export function MediaViewerScreen({ projectId, mediaId, collectionId }: MediaVie
   const openActions = () =>
     router.push({ pathname: '/projects/[projectId]/media/[mediaId]/actions', params });
 
-  const swipeUp = useFlingGesture({
-    direction: Directions.UP,
-    runOnJS: true,
-    onActivate: openDetails,
-  });
-  const swipeDown = useFlingGesture({
-    direction: Directions.DOWN,
-    runOnJS: true,
-    onActivate: () => router.back(),
-  });
-  const tap = useTapGesture({
-    runOnJS: true,
-    onActivate: () => setBarsShown((shown) => !shown),
-  });
-  const gestures = useExclusiveGestures(swipeUp, swipeDown, tap);
+  const onIndexChange = (next: number) => {
+    const shown = items[next];
+    if (shown) show(shown.public_id);
+    if (next >= items.length - LOAD_MORE_WITHIN) loadMore();
+  };
 
   // The last photo moved to Trash closes the viewer.
   useEffect(() => {
@@ -78,15 +67,30 @@ export function MediaViewerScreen({ projectId, mediaId, collectionId }: MediaVie
   return (
     <GestureHandlerRootView style={styles.viewer}>
       <StatusBar style="light" hidden={!barsShown} />
-      <GestureDetector gesture={gestures}>
-        <View style={styles.stage}>
-          {item ? (
-            <ViewerMedia item={item} />
-          ) : (
-            <Skeleton height={320} radius={0} style={styles.loading} />
-          )}
-        </View>
-      </GestureDetector>
+      <View style={styles.stage}>
+        {/* The gallery mounts once the opened photo is found, so it starts on it. */}
+        {!loading && index >= 0 ? (
+          <Gallery
+            data={items}
+            initialIndex={index}
+            keyExtractor={(media) => media.public_id}
+            windowSize={3}
+            gap={spacing.lg}
+            zoomEnabled={item?.kind !== 'video'}
+            onIndexChange={onIndexChange}
+            onTap={() => setBarsShown((shown) => !shown)}
+            onSwipe={(direction) => {
+              if (direction === 'up') openDetails();
+              if (direction === 'down') router.back();
+            }}
+            renderItem={(media, position) => (
+              <GalleryPage item={media} active={position === index} />
+            )}
+          />
+        ) : (
+          <Skeleton height={320} radius={0} style={styles.loading} />
+        )}
+      </View>
 
       {barsShown ? (
         <>
@@ -148,8 +152,19 @@ export function MediaViewerScreen({ projectId, mediaId, collectionId }: MediaVie
   );
 }
 
-/** The photo fitted to the screen; a video shows its still frame. */
-function ViewerMedia({ item }: { item: MediaItem }) {
+/**
+ * One page of the gallery, sized to the photo's own shape so zoom and pan stop
+ * at its edges. The video on screen plays; the others show their still frame.
+ */
+function GalleryPage({ item, active }: { item: MediaItem; active: boolean }) {
+  const screen = useWindowDimensions();
+  const aspectRatio = item.width && item.height ? item.width / item.height : 4 / 3;
+  const size = fitContainer(aspectRatio, screen);
+
+  if (item.kind === 'video' && active && item.current_url) {
+    return <ViewerVideo url={item.current_url} size={size} />;
+  }
+
   const source = item.preview_url ?? item.thumbnail_url;
 
   return source ? (
@@ -158,14 +173,21 @@ function ViewerMedia({ item }: { item: MediaItem }) {
       placeholder={item.thumbnail_url ? { uri: item.thumbnail_url } : undefined}
       contentFit="contain"
       recyclingKey={item.public_id}
-      style={styles.media}
+      style={size}
       accessibilityLabel={item.kind === 'video' ? 'Video still frame' : 'Photo'}
     />
   ) : (
-    <View style={styles.missing}>
+    <View style={[styles.missing, size]}>
       <Icon name={item.kind === 'video' ? 'video' : 'image'} size={32} color={colors.placeholder} />
     </View>
   );
+}
+
+/** Starts playing when it opens. Swiping away unmounts it, which stops it. */
+function ViewerVideo({ url, size }: { url: string; size: { width: number; height: number } }) {
+  const player = useVideoPlayer(url, (created) => created.play());
+
+  return <VideoView player={player} nativeControls contentFit="contain" style={size} />;
 }
 
 function BarButton({
@@ -197,9 +219,8 @@ function BarButton({
 const styles = StyleSheet.create({
   viewer: { flex: 1, backgroundColor: '#000000' },
   stage: { flex: 1, justifyContent: 'center' },
-  media: { width: '100%', height: '100%' },
   loading: { opacity: 0.2 },
-  missing: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  missing: { alignItems: 'center', justifyContent: 'center' },
   top: {
     position: 'absolute',
     top: 0,
