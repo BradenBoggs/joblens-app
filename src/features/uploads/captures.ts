@@ -17,6 +17,8 @@ export type Capture = {
   latitude: number | null;
   longitude: number | null;
   location_accuracy: number | null;
+  /** Taken with the JobLens camera or picked from the phone's library; null on photos saved before this was recorded. */
+  capture_source: 'phone_camera' | 'phone_upload' | null;
   idempotency_key: string;
   session_key: string | null;
   media_public_id: string | null;
@@ -79,9 +81,10 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
   const db = await getDatabase();
   await db.runAsync(
     `INSERT INTO captures (id, project_public_id, project_name, file_uri, filename, content_type, size,
-      captured_at, latitude, longitude, location_accuracy, idempotency_key, session_key, media_public_id,
-      state, attempts, next_attempt_at, error, tag_ids, chat_client_key, chat_message_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      captured_at, latitude, longitude, location_accuracy, capture_source, idempotency_key, session_key,
+      media_public_id, state, attempts, next_attempt_at, error, tag_ids, chat_client_key, chat_message_id,
+      updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     capture.id,
     capture.project_public_id,
     capture.project_name,
@@ -93,6 +96,7 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     capture.latitude,
     capture.longitude,
     capture.location_accuracy,
+    capture.capture_source,
     capture.idempotency_key,
     capture.session_key,
     capture.media_public_id,

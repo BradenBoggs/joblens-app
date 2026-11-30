@@ -52,6 +52,7 @@ export async function saveCapture(
     contentType: 'image/jpeg',
     capturedAt,
     location,
+    source: 'phone_camera',
     tagIds,
   });
 
@@ -69,6 +70,7 @@ type QueuedPhoto = {
   contentType: string;
   capturedAt: Date;
   location: Location.LocationObject | null;
+  source: 'phone_camera' | 'phone_upload';
   tagIds?: string[];
   /** The chat message the photo was sent in, when it was. */
   chatClientKey?: string;
@@ -88,6 +90,7 @@ async function queueCapture(photo: QueuedPhoto): Promise<void> {
     latitude: photo.location?.coords.latitude ?? null,
     longitude: photo.location?.coords.longitude ?? null,
     location_accuracy: photo.location?.coords.accuracy ?? null,
+    capture_source: photo.source,
     idempotency_key: Crypto.randomUUID(),
     session_key: null,
     media_public_id: null,
@@ -160,7 +163,9 @@ export async function queuePickedPhotos(
       contentType: asset.mimeType ?? 'image/jpeg',
       // Queue order follows the order picked; where and when the photo was taken stays in the file.
       capturedAt: new Date(addedAt + added),
+      // Never the phone's position now: JobLens reads where it was taken from the file's own GPS.
       location: null,
+      source: 'phone_upload',
       chatClientKey,
     });
     added += 1;

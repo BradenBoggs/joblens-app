@@ -79,6 +79,14 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
   // Photos taken with camera tags on remember them (a JSON list of tag ids) until they upload.
   if (!has('tag_ids')) await db.execAsync('ALTER TABLE captures ADD COLUMN tag_ids TEXT');
 
+  // How each photo was added, sent with its upload. Before this, only the camera saved a position.
+  if (!has('capture_source')) {
+    await db.execAsync(`
+      ALTER TABLE captures ADD COLUMN capture_source TEXT;
+      UPDATE captures SET capture_source = 'phone_camera' WHERE latitude IS NOT NULL;
+    `);
+  }
+
   return db;
 }
 
