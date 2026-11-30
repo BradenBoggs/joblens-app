@@ -12,7 +12,7 @@ type Tab = {
 const tabs: Tab[] = [
   { href: '/', label: 'Home', icon: 'house' },
   { href: '/projects', label: 'Projects', icon: 'folder-open' },
-  { href: '/account', label: 'Account', icon: 'user-round' },
+  { href: '/account', label: 'Account', icon: 'user' },
 ];
 
 /**
