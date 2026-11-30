@@ -66,6 +66,6 @@ export const typography = {
   barTitle: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
   label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 20, fontWeight: '400' },
+  caption: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   micro: { fontSize: 12, lineHeight: 18, fontWeight: '400' },
 } satisfies Record<string, TextStyle>;
