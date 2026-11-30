@@ -24,18 +24,18 @@ const media: Section = {
 const checklists: Section = {
   pathname: '/projects/[projectId]/checklists',
   label: 'Checklists',
-  icon: 'square-check-big',
+  icon: 'clipboard-check',
 };
 const chat: Section = {
   pathname: '/projects/[projectId]/chat',
   label: 'Chat',
-  icon: 'message-circle',
+  icon: 'messages-square',
 };
 // Shown in Chat's place when the workspace's plan has no chat.
 const collections: Section = {
   pathname: '/projects/[projectId]/collections',
   label: 'Collections',
-  icon: 'folders',
+  icon: 'folder',
 };
 const more: Section = {
   pathname: '/projects/[projectId]/more',

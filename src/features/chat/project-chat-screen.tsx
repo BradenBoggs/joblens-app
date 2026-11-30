@@ -243,7 +243,7 @@ export function ProjectChatScreen() {
         renderChatEmpty={() => (
           <View style={styles.empty}>
             <EmptyState
-              icon="message-circle"
+              icon="messages-square"
               title="No messages yet"
               description="Start the conversation with your team. Everyone on this project can read and reply."
             />
@@ -261,7 +261,7 @@ export function ProjectChatScreen() {
                 onClose={() => setReplyTo(null)}
               />
             ) : null}
-            {editing ? <Strip icon="square-pen" label="Editing message" onClose={reset} /> : null}
+            {editing ? <Strip icon="pencil" label="Editing message" onClose={reset} /> : null}
             {photos.length > 0 ? (
               <PhotoTray
                 photos={photos}
@@ -481,7 +481,7 @@ function Strip({
   label,
   onClose,
 }: {
-  icon: 'reply' | 'square-pen';
+  icon: 'reply' | 'pencil';
   label: string;
   onClose: () => void;
 }) {

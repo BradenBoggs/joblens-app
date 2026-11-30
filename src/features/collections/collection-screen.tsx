@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
@@ -8,6 +9,8 @@ import { PageTopBar } from '@/components/shell/page-top-bar';
 import {
   GRID_COLUMNS,
   GRID_GAP,
+  GridCell,
+  GridGap,
   gridSize,
   MediaRowSkeleton,
   MediaSkeleton,
@@ -15,7 +18,7 @@ import {
 } from '@/features/media/media-grid';
 import { MediaViewer } from '@/features/media/media-viewer';
 import type { MediaItem } from '@/features/media/project-media';
-import { layout, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { useCollectionMedia } from './use-collection-media';
 
@@ -31,7 +34,7 @@ export function CollectionScreen({
   collectionId: string;
 }) {
   const { width } = useWindowDimensions();
-  const { gridWidth, size } = gridSize(width);
+  const { edge, size } = gridSize(width);
   const { collection, items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
     useCollectionMedia(projectId, collectionId);
   const [viewing, setViewing] = useState<MediaItem | null>(null);
@@ -53,13 +56,13 @@ export function CollectionScreen({
       {items === undefined ? (
         <MediaSkeleton size={size} />
       ) : (
-        <FlatList
+        <FlashList
           data={items ?? []}
           keyExtractor={(item) => item.public_id}
           numColumns={GRID_COLUMNS}
           style={styles.list}
-          contentContainerStyle={[styles.content, { width: gridWidth }]}
-          columnWrapperStyle={styles.row}
+          contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
+          ItemSeparatorComponent={GridGap}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
           }
@@ -77,7 +80,7 @@ export function CollectionScreen({
           ListEmptyComponent={
             <View style={styles.notice}>
               <EmptyState
-                icon="folders"
+                icon="folder"
                 title={
                   waiting
                     ? 'Waiting to sync'
@@ -96,8 +99,11 @@ export function CollectionScreen({
             </View>
           }
           ListFooterComponent={loadingMore ? <MediaRowSkeleton size={size} /> : undefined}
-          renderItem={({ item }) => (
-            <MediaTile item={item} size={size} onPress={() => setViewing(item)} />
+          ListFooterComponentStyle={styles.footer}
+          renderItem={({ item, index }) => (
+            <GridCell index={index}>
+              <MediaTile item={item} size={size} onPress={() => setViewing(item)} />
+            </GridCell>
           )}
         />
       )}
@@ -108,14 +114,7 @@ export function CollectionScreen({
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
-  content: {
-    alignSelf: 'center',
-    maxWidth: layout.contentWidth,
-    gap: GRID_GAP,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    flexGrow: 1,
-  },
-  row: { flexDirection: 'row', gap: GRID_GAP },
+  content: { paddingTop: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
+  footer: { paddingTop: GRID_GAP },
   notice: { paddingVertical: spacing.lg },
 });

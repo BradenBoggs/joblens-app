@@ -1,17 +1,32 @@
+import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
 
-type TextFieldProps = TextInputProps & {
+export type TextFieldProps = TextInputProps & {
   label: string;
-  /** The server's message for this field, shown under it. */
+  /** The message for this field, shown under it. */
   error?: string | null;
   optional?: boolean;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
-/** A labelled text input in the same style as the sign-in form. */
-export function TextField({ label, error, optional = false, style, ...props }: TextFieldProps) {
+/**
+ * The app's one text input (Figma "App/Input"): a label, React Native's own
+ * `TextInput`, and the field's error under it. Pass the keyboard and autofill
+ * props for what is typed (`keyboardType`, `autoComplete`, `textContentType`)
+ * so the phone offers the right keys and suggestions. In a form, use
+ * `FormTextField`, which connects it to react-hook-form.
+ */
+export function TextField({
+  label,
+  error,
+  optional = false,
+  style,
+  ref,
+  ...props
+}: TextFieldProps) {
   return (
     <View style={styles.field}>
       <AppText variant="label">
@@ -24,6 +39,7 @@ export function TextField({ label, error, optional = false, style, ...props }: T
         ) : null}
       </AppText>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         placeholderTextColor={colors.placeholder}
         {...props}

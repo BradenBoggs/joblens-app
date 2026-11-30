@@ -1,15 +1,18 @@
 import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type ReactNode, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { TextField } from '@/components/text-field';
+import { FormTextField } from '@/components/form-text-field';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import type { MediaCollection } from './collections';
+import { newCollectionSchema, type NewCollectionValues } from './new-collection-schema';
 
 /**
  * The inside of a sheet page: a title with Cancel, then the content. The sheet
@@ -45,31 +48,30 @@ export function NewCollectionForm({
   existingNames: string[];
   onCreate: (name: string) => void;
 }) {
-  const [name, setName] = useState('');
-  const trimmed = name.trim();
-  const taken = existingNames.some(
-    (existing) => existing.trim().toLowerCase() === trimmed.toLowerCase(),
-  );
-  const submit = () => {
-    if (trimmed === '' || taken) return;
-    onCreate(trimmed);
-    setName('');
-  };
+  const schema = useMemo(() => newCollectionSchema(existingNames), [existingNames]);
+  const { control, handleSubmit, reset } = useForm<NewCollectionValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: '' },
+    mode: 'onChange',
+  });
+  const submit = handleSubmit(({ name }) => {
+    onCreate(name);
+    reset();
+  });
 
   return (
     <>
-      <TextField
+      <FormTextField
+        control={control}
+        name="name"
         label="Name"
-        value={name}
-        onChangeText={setName}
         placeholder="Final walkthrough"
         maxLength={255}
         autoFocus
         returnKeyType="done"
-        error={taken ? 'This project already has a collection with this name.' : null}
-        onSubmitEditing={submit}
+        onSubmitEditing={() => void submit()}
       />
-      <Button label="Create collection" disabled={trimmed === '' || taken} onPress={submit} />
+      <Button label="Create collection" onPress={() => void submit()} />
     </>
   );
 }
@@ -88,7 +90,7 @@ export function CollectionPicker({ collections, onPick, onNew }: CollectionPicke
       {(collections ?? []).map((collection) => (
         <Row
           key={collection.public_id}
-          icon="folders"
+          icon="folder"
           label={collection.name}
           detail={
             collection.waiting
@@ -113,7 +115,7 @@ function Row({
   detail,
   onPress,
 }: {
-  icon: 'plus' | 'folders';
+  icon: 'plus' | 'folder';
   label: string;
   detail?: string;
   onPress: () => void;

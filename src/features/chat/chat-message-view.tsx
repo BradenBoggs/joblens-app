@@ -182,9 +182,9 @@ function Attachments({ message }: { message: ShownChatMessage }) {
 }
 
 const referenceIcons: Record<string, IconName> = {
-  checklist: 'square-check-big',
+  checklist: 'clipboard-check',
   checklist_item: 'file-check',
-  collection: 'folders',
+  collection: 'folder',
   media: 'image',
 };
 

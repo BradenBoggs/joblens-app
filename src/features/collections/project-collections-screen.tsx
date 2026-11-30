@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
+import { listEdge, MediumGap } from '@/components/list-layout';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
 import { TopBarButton } from '@/components/shell/top-bar';
 import { SkeletonRows } from '@/components/skeleton';
 import { useProject } from '@/features/projects/use-project';
-import { layout, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { CollectionCard } from './collection-cards';
 import { useCollections } from './use-collections';
@@ -18,6 +20,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
   const router = useRouter();
   const { project } = useProject(projectId);
   const { collections, refreshing, notice, refresh } = useCollections(projectId);
+  const { width } = useWindowDimensions();
 
   return (
     <AppShell
@@ -46,10 +49,12 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           <SkeletonRows count={4} />
         </View>
       ) : (
-        <FlatList
+        <FlashList
           data={collections ?? []}
           keyExtractor={(collection) => collection.public_id}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingHorizontal: listEdge(width) }]}
+          ItemSeparatorComponent={MediumGap}
+          ListHeaderComponentStyle={notice ? styles.header : undefined}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
           }
@@ -62,7 +67,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           }
           ListEmptyComponent={
             <EmptyState
-              icon="folders"
+              icon="folder"
               title={collections === null ? "Collections couldn't be loaded" : 'No collections yet'}
               description={
                 collections === null
@@ -90,12 +95,6 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
 
 const styles = StyleSheet.create({
   padded: { padding: spacing.gutter },
-  content: {
-    width: '100%',
-    maxWidth: layout.contentWidth,
-    alignSelf: 'center',
-    padding: spacing.gutter,
-    gap: spacing.md,
-    flexGrow: 1,
-  },
+  content: { paddingVertical: spacing.gutter, flexGrow: 1 },
+  header: { marginBottom: spacing.md },
 });
