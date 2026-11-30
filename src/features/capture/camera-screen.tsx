@@ -229,7 +229,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           accessibilityLabel="Close camera"
           accessibilityRole="button"
           onPress={() => router.back()}
-          style={styles.iconButton}
+          style={styles.barButton}
         >
           <Ionicons name="close" size={24} color={colors.background} />
         </Pressable>
@@ -246,7 +246,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           accessibilityLabel={`Flash ${flash}`}
           accessibilityRole="button"
           onPress={() => setFlash(flashModes[(flashModes.indexOf(flash) + 1) % flashModes.length])}
-          style={styles.iconButton}
+          style={styles.barButton}
         >
           <Ionicons name={flashIcons[flash]} size={22} color={colors.background} />
         </Pressable>
@@ -353,6 +353,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(16, 24, 40, 0.55)',
   },
   title: { flex: 1, alignItems: 'center' },
+  // Close and flash: bare icons, like the app's other top bars.
+  barButton: {
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   iconButton: {
     width: layout.touchTarget,
     height: layout.touchTarget,
