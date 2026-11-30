@@ -114,7 +114,7 @@ export function ProjectMediaScreen() {
       <View style={styles.selectBar}>
         <Button
           label="Add to collection"
-          icon="folders"
+          icon="folder"
           disabled={selected.size === 0}
           onPress={addSelected}
         />
