@@ -1,10 +1,12 @@
 import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
+import { listEdge, SmallGap } from '@/components/list-layout';
 import { SkeletonCards } from '@/components/skeleton';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
 
@@ -15,6 +17,7 @@ export function ProjectsScreen() {
   const router = useRouter();
   const { projects, pendingUploads: pending, refreshing, notice, refresh } = useProjects();
   const [search, setSearch] = useState('');
+  const { width } = useWindowDimensions();
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -28,11 +31,12 @@ export function ProjectsScreen() {
   }, [projects, search]);
 
   return (
-    <FlatList
+    <FlashList
       data={visible}
       keyExtractor={(project) => project.public_id}
       style={styles.list}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingHorizontal: listEdge(width) }]}
+      ItemSeparatorComponent={SmallGap}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
       ListHeaderComponent={
         <View style={styles.header}>
@@ -92,16 +96,8 @@ export function ProjectsScreen() {
 
 const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: colors.background },
-  content: {
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.sm,
-    width: '100%',
-    maxWidth: layout.contentWidth,
-    alignSelf: 'center',
-  },
-  header: { gap: spacing.md, marginBottom: spacing.sm },
+  content: { paddingTop: spacing.lg, paddingBottom: spacing.xxl },
+  header: { gap: spacing.md, marginBottom: spacing.md },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,46 +1,64 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useForm } from 'react-hook-form';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { z } from 'zod';
 
 import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { FormTextField } from '@/components/form-text-field';
 import { PageHeading } from '@/components/screen';
 import { AppShell } from '@/components/shell/app-shell';
 import { ApiError, isApiConfigured, webUrl } from '@/lib/api';
-import { colors, layout, shell, spacing, typography } from '@/theme/tokens';
+import { colors, shell, spacing } from '@/theme/tokens';
 
 import { useAuth } from './auth-provider';
 
+const signInSchema = z.object({
+  email: z.string().trim().min(1, 'Enter your email address.'),
+  password: z.string().min(1, 'Enter your password.'),
+  code: z.string().trim(),
+});
+
+type SignInValues = z.infer<typeof signInSchema>;
+
 export function SignInScreen() {
   const { signIn } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
   const [needsCode, setNeedsCode] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const forgotPasswordUrl = webUrl('/forgot-password');
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<SignInValues>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: { email: '', password: '', code: '' },
+    mode: 'onTouched',
+  });
 
-  async function submit() {
-    setBusy(true);
-    setError(null);
+  const submit = handleSubmit(async ({ email, password, code }) => {
     try {
-      await signIn({ email: email.trim(), password, code: needsCode ? code.trim() : undefined });
+      await signIn({ email, password, code: needsCode ? code : undefined });
     } catch (signInError) {
       if (signInError instanceof ApiError && signInError.errors.code && !needsCode) {
         setNeedsCode(true);
-        setError('Enter the code from your authenticator app.');
+        setError('root', { message: 'Enter the code from your authenticator app.' });
       } else if (signInError instanceof ApiError && signInError.isOffline) {
-        setError(
-          'You need a connection to sign in the first time. After that, the app works offline.',
-        );
+        setError('root', {
+          message:
+            'You need a connection to sign in the first time. After that, the app works offline.',
+        });
       } else {
-        setError(signInError instanceof ApiError ? signInError.firstError() : 'Sign-in failed.');
+        setError('root', {
+          message: signInError instanceof ApiError ? signInError.firstError() : 'Sign-in failed.',
+        });
       }
-    } finally {
-      setBusy(false);
     }
-  }
+  });
 
   return (
     <AppShell>
@@ -59,32 +77,29 @@ export function SignInScreen() {
         </AppText>
       )}
       <View style={styles.form}>
-        <Field label="Email">
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@company.com"
-            placeholderTextColor={colors.placeholder}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="username"
-            style={styles.input}
-          />
-        </Field>
-        <Field label="Password">
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="current-password"
-            textContentType="password"
-            style={styles.input}
-          />
-        </Field>
+        <FormTextField
+          control={control}
+          name="email"
+          label="Email"
+          placeholder="you@company.com"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="username"
+        />
+        <FormTextField
+          control={control}
+          name="password"
+          label="Password"
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType={needsCode ? 'next' : 'go'}
+          onSubmitEditing={needsCode ? undefined : () => void submit()}
+        />
         <View style={styles.links}>
           <Pressable
             accessibilityRole="button"
@@ -108,52 +123,27 @@ export function SignInScreen() {
           )}
         </View>
         {needsCode && (
-          <Field label="Authentication code">
-            <TextInput
-              value={code}
-              onChangeText={setCode}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              style={styles.input}
-            />
-          </Field>
+          <FormTextField
+            control={control}
+            name="code"
+            label="Authentication code"
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            autoFocus
+          />
         )}
-        {error && (
+        {errors.root && (
           <AppText variant="label" style={styles.error} accessibilityLiveRegion="polite">
-            {error}
+            {errors.root.message}
           </AppText>
         )}
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy || !email || !password}
-          onPress={() => void submit()}
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
-            (busy || !email || !password) && styles.buttonDisabled,
-          ]}
-        >
-          {busy ? (
-            <ActivityIndicator color={colors.text} />
-          ) : (
-            <AppText variant="label">Sign in</AppText>
-          )}
-        </Pressable>
+        <Button label="Sign in" onPress={() => void submit()} busy={isSubmitting} />
       </View>
       <AppText variant="caption" muted style={styles.footer}>
         Works offline after your first sign-in.
       </AppText>
     </AppShell>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.field}>
-      <AppText variant="label">{label}</AppText>
-      {children}
-    </View>
   );
 }
 
@@ -168,25 +158,5 @@ const styles = StyleSheet.create({
   link: { color: colors.secondary },
   footer: { textAlign: 'center' },
   form: { gap: spacing.lg },
-  field: { gap: spacing.xs },
-  input: {
-    ...typography.body,
-    minHeight: layout.touchTarget,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: layout.radius,
-    color: colors.text,
-    backgroundColor: colors.background,
-  },
-  error: { color: '#B42318' },
-  button: {
-    minHeight: layout.touchTarget,
-    borderRadius: layout.radius,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPressed: { backgroundColor: colors.brandPressed },
-  buttonDisabled: { opacity: 0.5 },
+  error: { color: colors.danger },
 });

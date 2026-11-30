@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Image, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
+import { StyleSheet } from 'react-native';
 
 import { TopBar } from '@/components/shell/top-bar';
 import { shell, spacing } from '@/theme/tokens';

@@ -4,7 +4,8 @@ import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,

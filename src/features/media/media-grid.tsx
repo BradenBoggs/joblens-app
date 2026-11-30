@@ -1,9 +1,12 @@
 import { Icon } from '@/components/icon';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { listEdge } from '@/components/list-layout';
 import { Skeleton } from '@/components/skeleton';
 import type { Capture } from '@/features/uploads/captures';
-import { colors, layout, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import type { MediaItem } from './project-media';
 
@@ -11,14 +14,37 @@ export const GRID_COLUMNS = 3;
 /** The space between tiles, as on Figma "App · Media". */
 export const GRID_GAP = 4;
 
-/** The width of the grid (inside the 20 pt edge every page uses) and of one square tile. */
-export function gridSize(windowWidth: number): { gridWidth: number; size: number } {
-  const gridWidth = Math.min(windowWidth, layout.contentWidth) - spacing.gutter * 2;
+/**
+ * The space at each side of the grid (the 20 pt edge every page uses), the
+ * grid's width, and the width of one square tile.
+ */
+export function gridSize(windowWidth: number): { edge: number; gridWidth: number; size: number } {
+  const edge = listEdge(windowWidth);
+  const gridWidth = windowWidth - edge * 2;
 
   return {
+    edge,
     gridWidth,
     size: Math.floor((gridWidth - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS),
   };
+}
+
+/**
+ * One cell of a FlashList grid. FlashList splits the row into equal columns, so
+ * the tile sits at the left, centre or right of its column to leave an even
+ * GRID_GAP between tiles and none at the edges.
+ */
+export function GridCell({ index, children }: { index: number; children: ReactNode }) {
+  const column = index % GRID_COLUMNS;
+  const alignItems =
+    column === 0 ? 'flex-start' : column === GRID_COLUMNS - 1 ? 'flex-end' : 'center';
+
+  return <View style={{ alignItems }}>{children}</View>;
+}
+
+/** The space under each row of a grid (FlashList's ItemSeparatorComponent). */
+export function GridGap() {
+  return <View style={styles.gap} />;
 }
 
 type MediaTileProps = {
@@ -47,6 +73,7 @@ export function MediaTile({ item, size, onPress, onLongPress, selected = null }:
       {item.thumbnail_url ? (
         <Image
           source={{ uri: item.thumbnail_url }}
+          recyclingKey={item.public_id}
           style={[styles.image, selected && styles.selectedImage]}
         />
       ) : (
@@ -77,7 +104,11 @@ export function WaitingTile({ capture, size }: { capture: Capture; size: number 
       accessibilityLabel={failed ? 'Photo not uploaded' : 'Photo waiting to upload'}
       style={[styles.tile, { width: size, height: size }]}
     >
-      <Image source={{ uri: capture.file_uri }} style={[styles.image, styles.waitingImage]} />
+      <Image
+        source={{ uri: capture.file_uri }}
+        recyclingKey={capture.id}
+        style={[styles.image, styles.waitingImage]}
+      />
       <View style={styles.badge}>
         <Icon name={failed ? 'circle-alert' : 'cloud-upload'} size={14} color={colors.onDark} />
       </View>
@@ -113,6 +144,7 @@ export function MediaRowSkeleton({ size }: { size: number }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: GRID_GAP },
+  gap: { height: GRID_GAP },
   tile: {
     backgroundColor: colors.surface,
     alignItems: 'center',

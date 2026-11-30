@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { FlashList } from '@shopify/flash-list';
 import {
-  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -28,6 +28,8 @@ import { colors, spacing } from '@/theme/tokens';
 import {
   GRID_COLUMNS,
   GRID_GAP,
+  GridCell,
+  GridGap,
   gridSize,
   MediaRowSkeleton,
   MediaSkeleton,
@@ -59,7 +61,7 @@ export function ProjectMediaScreen() {
   const [viewing, setViewing] = useState<MediaItem | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
 
-  const { gridWidth, size } = gridSize(width);
+  const { edge, size } = gridSize(width);
   const selecting = selected !== null;
 
   const tiles: Tile[] = [
@@ -141,13 +143,13 @@ export function ProjectMediaScreen() {
       {items === undefined ? (
         <MediaSkeleton size={size} />
       ) : (
-        <FlatList
+        <FlashList
           data={tiles}
           keyExtractor={(tile) => tile.key}
           numColumns={GRID_COLUMNS}
           style={styles.list}
-          contentContainerStyle={[styles.content, { width: gridWidth }]}
-          columnWrapperStyle={styles.row}
+          contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
+          ItemSeparatorComponent={GridGap}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -234,21 +236,24 @@ export function ProjectMediaScreen() {
             </View>
           }
           ListFooterComponent={loadingMore ? <MediaRowSkeleton size={size} /> : undefined}
-          renderItem={({ item: tile }) =>
-            'waiting' in tile ? (
-              <WaitingTile capture={tile.waiting} size={size} />
-            ) : (
-              <MediaTile
-                item={tile.item}
-                size={size}
-                selected={selecting ? selected.has(tile.item.public_id) : null}
-                onPress={() => (selecting ? toggle(tile.item) : setViewing(tile.item))}
-                onLongPress={
-                  selecting ? undefined : () => setSelected(new Set([tile.item.public_id]))
-                }
-              />
-            )
-          }
+          ListFooterComponentStyle={styles.footer}
+          renderItem={({ item: tile, index }) => (
+            <GridCell index={index}>
+              {'waiting' in tile ? (
+                <WaitingTile capture={tile.waiting} size={size} />
+              ) : (
+                <MediaTile
+                  item={tile.item}
+                  size={size}
+                  selected={selecting ? selected.has(tile.item.public_id) : null}
+                  onPress={() => (selecting ? toggle(tile.item) : setViewing(tile.item))}
+                  onLongPress={
+                    selecting ? undefined : () => setSelected(new Set([tile.item.public_id]))
+                  }
+                />
+              )}
+            </GridCell>
+          )}
         />
       )}
       <MediaViewer item={viewing} onClose={() => setViewing(null)} />
@@ -258,8 +263,8 @@ export function ProjectMediaScreen() {
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
-  content: { alignSelf: 'center', gap: GRID_GAP, paddingBottom: spacing.xxl, flexGrow: 1 },
-  row: { flexDirection: 'row', gap: GRID_GAP },
+  content: { paddingBottom: spacing.xxl, flexGrow: 1 },
+  footer: { paddingTop: GRID_GAP },
   header: { paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.lg },
   collections: { gap: spacing.md },
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

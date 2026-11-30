@@ -1,16 +1,22 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { FormTextField } from '@/components/form-text-field';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
-import { TextField } from '@/components/text-field';
 import { useAuth } from '@/features/auth/auth-provider';
 import type { CustomerFields, LocationFields, ProjectFields } from '@/features/sync/change-plan';
 import { colors, spacing } from '@/theme/tokens';
 
+import {
+  type ProjectFormResult,
+  projectFormSchema,
+  type ProjectFormValues,
+} from './project-form-schema';
 import type { ProjectDetails } from './projects';
 import { createProject, updateProject } from './project-changes';
 
@@ -18,20 +24,6 @@ type ProjectFormScreenProps = {
   /** The project being edited; leave out to create a new one. */
   project?: ProjectDetails;
 };
-
-type Draft = {
-  name: string;
-  street: string;
-  city: string;
-  region: string;
-  postalCode: string;
-  description: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail: string;
-};
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * New project and Edit details. Saving never waits for the network: the project
@@ -43,39 +35,35 @@ export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
   const router = useRouter();
   const { member } = useAuth();
   const editing = project !== undefined;
-  const [draft, setDraft] = useState<Draft>(() => initialDraft(project));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ProjectFormValues, unknown, ProjectFormResult>({
+    resolver: zodResolver(projectFormSchema),
+    defaultValues: initialValues(project),
+    mode: 'onTouched',
+  });
 
-  const set = (field: keyof Draft) => (value: string) =>
-    setDraft((current) => ({ ...current, [field]: value }));
-  const nameMissing = draft.name.trim() === '';
-  const emailInvalid = draft.customerEmail.trim() !== '' && !EMAIL.test(draft.customerEmail.trim());
-  const customerIncomplete =
-    !draft.customerName.trim() && Boolean(draft.customerPhone.trim() || draft.customerEmail.trim());
-
-  const save = async () => {
-    if (nameMissing || emailInvalid || customerIncomplete) return;
-    setBusy(true);
-    setError(null);
+  const save = handleSubmit(async (values) => {
     try {
-      const fields = projectFields(draft, project?.location ?? null);
+      const fields = projectFields(values, project?.location ?? null);
       if (editing) {
         await updateProject(project.public_id, fields);
         router.back();
       } else {
         const phoneId = await createProject(
           fields,
-          customerFields(draft),
+          customerFields(values),
           member?.user.name ?? null,
         );
         router.replace({ pathname: '/projects/[projectId]', params: { projectId: phoneId } });
       }
     } catch {
-      setError('This could not be saved on the phone. Try again.');
-      setBusy(false);
+      setError('root', { message: 'This could not be saved on the phone. Try again.' });
     }
-  };
+  });
 
   return (
     <AppShell
@@ -86,70 +74,72 @@ export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
         />
       }
     >
-      <TextField
+      <FormTextField
+        control={control}
+        name="name"
         label="Project name"
-        value={draft.name}
-        onChangeText={set('name')}
         placeholder="Miller kitchen remodel"
         maxLength={255}
         autoFocus={!editing}
-        returnKeyType="next"
       />
 
       <View style={styles.group}>
         <AppText variant="label" muted accessibilityRole="header">
           Address
         </AppText>
-        <TextField
+        <FormTextField
+          control={control}
+          name="street"
           label="Street"
           optional
-          value={draft.street}
-          onChangeText={set('street')}
           placeholder="412 Pine Ave"
           maxLength={255}
           autoComplete="street-address"
           textContentType="streetAddressLine1"
         />
-        <TextField
+        <FormTextField
+          control={control}
+          name="city"
           label="City"
           optional
-          value={draft.city}
-          onChangeText={set('city')}
           maxLength={120}
+          autoComplete="postal-address-locality"
           textContentType="addressCity"
         />
         <View style={styles.row}>
           <View style={styles.cell}>
-            <TextField
+            <FormTextField
+              control={control}
+              name="region"
               label="State"
               optional
-              value={draft.region}
-              onChangeText={set('region')}
               placeholder="AL"
               autoCapitalize="characters"
               maxLength={120}
+              autoComplete="postal-address-region"
               textContentType="addressState"
             />
           </View>
           <View style={styles.cell}>
-            <TextField
+            <FormTextField
+              control={control}
+              name="postalCode"
               label="ZIP"
               optional
-              value={draft.postalCode}
-              onChangeText={set('postalCode')}
               keyboardType="number-pad"
               maxLength={32}
+              autoComplete="postal-code"
               textContentType="postalCode"
             />
           </View>
         </View>
       </View>
 
-      <TextField
+      <FormTextField
+        control={control}
+        name="description"
         label="Description"
         optional
-        value={draft.description}
-        onChangeText={set('description')}
         placeholder="What the job is about"
         multiline
         maxLength={5000}
@@ -164,44 +154,43 @@ export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
           <AppText variant="label" muted accessibilityRole="header">
             Customer
           </AppText>
-          <TextField
+          <FormTextField
+            control={control}
+            name="customerName"
             label="Name"
             optional
-            value={draft.customerName}
-            onChangeText={set('customerName')}
             maxLength={255}
+            autoComplete="name"
             textContentType="name"
-            error={
-              customerIncomplete ? 'Add the customer’s name, or leave phone and email empty.' : null
-            }
           />
-          <TextField
+          <FormTextField
+            control={control}
+            name="customerPhone"
             label="Phone"
             optional
-            value={draft.customerPhone}
-            onChangeText={set('customerPhone')}
             keyboardType="phone-pad"
             maxLength={50}
+            autoComplete="tel"
             textContentType="telephoneNumber"
           />
-          <TextField
+          <FormTextField
+            control={control}
+            name="customerEmail"
             label="Email"
             optional
-            value={draft.customerEmail}
-            onChangeText={set('customerEmail')}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={254}
+            autoComplete="email"
             textContentType="emailAddress"
-            error={emailInvalid ? 'Enter an email address like name@company.com.' : null}
           />
         </View>
       )}
 
-      {error ? (
+      {errors.root ? (
         <AppText variant="caption" accessibilityLiveRegion="polite" style={styles.error}>
-          {error}
+          {errors.root.message}
         </AppText>
       ) : null}
 
@@ -209,8 +198,7 @@ export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
         <Button
           label={editing ? 'Save changes' : 'Create project'}
           onPress={() => void save()}
-          disabled={nameMissing || emailInvalid || customerIncomplete}
-          busy={busy}
+          busy={isSubmitting}
         />
         <AppText variant="caption" muted style={styles.centered}>
           Saves on this phone right away and syncs when you have signal.
@@ -220,7 +208,7 @@ export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
   );
 }
 
-function initialDraft(project?: ProjectDetails): Draft {
+function initialValues(project?: ProjectDetails): ProjectFormValues {
   const location = project?.location;
   // A project saved before addresses had parts only has the one-line address; start from that.
   const street = location?.address_line_1 ?? (location?.city ? '' : (project?.address ?? ''));
@@ -238,15 +226,14 @@ function initialDraft(project?: ProjectDetails): Draft {
   };
 }
 
+/** The schema has already trimmed every field; an empty one is saved as no value. */
 function text(value: string): string | null {
-  const trimmed = value.trim();
-
-  return trimmed === '' ? null : trimmed;
+  return value === '' ? null : value;
 }
 
-function projectFields(draft: Draft, current: LocationFields | null): ProjectFields {
+function projectFields(draft: ProjectFormResult, current: LocationFields | null): ProjectFields {
   return {
-    name: draft.name.trim(),
+    name: draft.name,
     description: text(draft.description),
     location: {
       address_line_1: text(draft.street),
@@ -261,7 +248,7 @@ function projectFields(draft: Draft, current: LocationFields | null): ProjectFie
   };
 }
 
-function customerFields(draft: Draft): CustomerFields | null {
+function customerFields(draft: ProjectFormResult): CustomerFields | null {
   const name = text(draft.customerName);
 
   return name ? { name, phone: text(draft.customerPhone), email: text(draft.customerEmail) } : null;
