@@ -10,7 +10,7 @@ export function ProjectChatScreen() {
   return (
     <ProjectShell section="Chat" skeleton={<SkeletonRows count={4} icon />}>
       <EmptyState
-        icon="message-circle"
+        icon="messages-square"
         title="Chat isn't in the app yet"
         description="For now, read and send this project's messages in JobLens on the web."
       />

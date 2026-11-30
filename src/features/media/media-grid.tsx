@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { listEdge } from '@/components/list-layout';
 import { Skeleton } from '@/components/skeleton';
 import type { Capture } from '@/features/uploads/captures';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, layout, spacing } from '@/theme/tokens';
 
 import type { MediaItem } from './project-media';
 
@@ -125,7 +125,7 @@ export function MediaSkeleton({ size }: { size: number }) {
       accessibilityLabel="Loading"
     >
       {Array.from({ length: 12 }, (_, index) => (
-        <Skeleton key={index} width={size} height={size} radius={0} />
+        <Skeleton key={index} width={size} height={size} radius={layout.radius} />
       ))}
     </View>
   );
@@ -135,9 +135,9 @@ export function MediaSkeleton({ size }: { size: number }) {
 export function MediaRowSkeleton({ size }: { size: number }) {
   return (
     <View style={styles.row}>
-      <Skeleton width={size} height={size} radius={0} />
-      <Skeleton width={size} height={size} radius={0} />
-      <Skeleton width={size} height={size} radius={0} />
+      <Skeleton width={size} height={size} radius={layout.radius} />
+      <Skeleton width={size} height={size} radius={layout.radius} />
+      <Skeleton width={size} height={size} radius={layout.radius} />
     </View>
   );
 }
@@ -145,7 +145,9 @@ export function MediaRowSkeleton({ size }: { size: number }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: GRID_GAP },
   gap: { height: GRID_GAP },
+  // Rounded like the web's media tiles.
   tile: {
+    borderRadius: layout.radius,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',

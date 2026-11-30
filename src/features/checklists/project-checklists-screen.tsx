@@ -38,13 +38,13 @@ export function ProjectChecklistsScreen() {
           <SkeletonCards count={3} />
         ) : checklists === null ? (
           <EmptyState
-            icon="square-check-big"
+            icon="clipboard-check"
             title="Checklists couldn't be loaded"
             description="Pull down to try again when you have a connection."
           />
         ) : checklists.length === 0 ? (
           <EmptyState
-            icon="square-check-big"
+            icon="clipboard-check"
             title="No checklists yet"
             description="Checklists are added to a project in JobLens on the web."
           />

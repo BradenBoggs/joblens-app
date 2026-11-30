@@ -80,6 +80,6 @@ Text fields are `TextField` (Figma "App/Input"): label, an optional "(optional)"
 
 Sheets are native form sheets: a route with the `sheetOptions` in `src/app/_layout.tsx` (`presentation: 'formSheet'`) and `SheetContent` inside. iOS and Android animate them, dim the page behind and keep them above the keyboard. Don't build sheets from `Modal`.
 
-Icons are Lucide, the set the web app uses, and are only drawn through `Icon` (`src/components/icon.tsx`). It holds the list of icons the app uses and the one line weight (`ICON_STROKE`), kept the same thickness at every size; add an icon to that list before using it, and never import an icon set directly in a screen.
+Icons are Lucide, the set the web app uses, and are only drawn through `Icon` (`src/components/icon.tsx`). Use the icon the web app uses for the same thing (Media `images`, Collections `folder`, Checklists `clipboard-check`, Chat `messages-square`, edit `pencil`, close and reopen `archive` and `archive-restore`). It holds the list of icons the app uses and the one line weight (`ICON_STROKE`, Lucide's 2 as on the web), kept the same thickness at every size; add an icon to that list before using it, and never import an icon set directly in a screen.
 
 Accessibility labels should describe icon-only controls. Keep reading order sensible and test larger text alongside normal text. Request device permissions when a user begins the relevant capture or library action, with an explanation tied to that task.

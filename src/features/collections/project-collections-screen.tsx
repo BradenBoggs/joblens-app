@@ -67,7 +67,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           }
           ListEmptyComponent={
             <EmptyState
-              icon="folders"
+              icon="folder"
               title={collections === null ? "Collections couldn't be loaded" : 'No collections yet'}
               description={
                 collections === null
