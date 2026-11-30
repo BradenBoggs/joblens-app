@@ -2,14 +2,12 @@ import { usePathname, useRouter } from 'expo-router';
 import { type ComponentProps } from 'react';
 
 import { BottomBar, BottomBarAction, BottomBarItem } from '@/components/shell/bottom-bar';
-import { useChatUnread, useHasChat } from '@/features/chat/use-project-chat';
 
 type Section = {
   /** The section's route. Media is the section a project opens on. */
   pathname:
     | '/projects/[projectId]'
     | '/projects/[projectId]/checklists'
-    | '/projects/[projectId]/chat'
     | '/projects/[projectId]/collections'
     | '/projects/[projectId]/more';
   label: string;
@@ -26,12 +24,6 @@ const checklists: Section = {
   label: 'Checklists',
   icon: 'clipboard-check',
 };
-const chat: Section = {
-  pathname: '/projects/[projectId]/chat',
-  label: 'Chat',
-  icon: 'messages-square',
-};
-// Shown in Chat's place when the workspace's plan has no chat.
 const collections: Section = {
   pathname: '/projects/[projectId]/collections',
   label: 'Collections',
@@ -45,7 +37,7 @@ const more: Section = {
 
 /** The section of a project that an address (from `usePathname`) shows; Media when none matches. */
 export function projectSectionAt(pathname: string, projectId: string): Section['pathname'] {
-  const sections = [checklists, chat, more];
+  const sections = [collections, checklists, more];
 
   return (
     sections.find((section) => pathname === section.pathname.replace('[projectId]', projectId))
@@ -54,15 +46,13 @@ export function projectSectionAt(pathname: string, projectId: string): Section['
 }
 
 /**
- * The bottom bar inside a project: Media, Checklists, the camera, Chat and
- * More. The camera is the one orange button and opens over both bars. Chat has
- * a dot for unread messages; without chat on the plan, Collections takes its place.
+ * The bottom bar inside a project: Media, Collections, the camera, Checklists
+ * and More. The camera is the one orange button and opens over both bars. Chat
+ * isn't here: it opens full screen from the project's top bar.
  */
 export function ProjectTabBar({ projectId }: { projectId: string }) {
   const router = useRouter();
   const current = projectSectionAt(usePathname(), projectId);
-  const hasChat = useHasChat();
-  const unread = useChatUnread(projectId);
 
   const item = (section: Section) => (
     <BottomBarItem
@@ -70,7 +60,6 @@ export function ProjectTabBar({ projectId }: { projectId: string }) {
       icon={section.icon}
       label={section.label}
       active={current === section.pathname}
-      dot={section === chat && unread && current !== chat.pathname}
       onPress={() => router.navigate({ pathname: section.pathname, params: { projectId } })}
     />
   );
@@ -78,7 +67,7 @@ export function ProjectTabBar({ projectId }: { projectId: string }) {
   return (
     <BottomBar>
       {item(media)}
-      {item(checklists)}
+      {item(collections)}
       <BottomBarAction
         icon="camera"
         label="Take photos"
@@ -86,7 +75,7 @@ export function ProjectTabBar({ projectId }: { projectId: string }) {
           router.navigate({ pathname: '/projects/[projectId]/camera', params: { projectId } })
         }
       />
-      {item(hasChat ? chat : collections)}
+      {item(checklists)}
       {item(more)}
     </BottomBar>
   );

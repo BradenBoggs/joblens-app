@@ -11,7 +11,6 @@ import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { SkeletonRows } from '@/components/skeleton';
 import { useToast } from '@/components/toast';
-import { ProjectTabBar } from '@/features/navigation/project-tab-bar';
 import { ProjectShell } from '@/features/projects/project-shell';
 import { useCurrentProject } from '@/features/projects/project-context';
 import { discardChange, retryChange } from '@/features/sync/changes';
@@ -179,7 +178,7 @@ export function ProjectChatScreen() {
 
   if (chat.messages === undefined) {
     return (
-      <ProjectShell section="Chat" skeleton={<SkeletonRows count={6} icon />}>
+      <ProjectShell section="Chat" skeleton={<SkeletonRows count={6} icon />} pushed>
         <SkeletonRows count={6} icon />
       </ProjectShell>
     );
@@ -187,7 +186,7 @@ export function ProjectChatScreen() {
 
   if (chat.messages === null) {
     return (
-      <ProjectShell section="Chat" skeleton={<SkeletonRows count={6} icon />}>
+      <ProjectShell section="Chat" skeleton={<SkeletonRows count={6} icon />} pushed>
         <EmptyState
           icon="cloud-off"
           title="Chat isn't on this phone yet"
@@ -202,7 +201,9 @@ export function ProjectChatScreen() {
       section="Chat"
       skeleton={<SkeletonRows count={6} icon />}
       scroll={false}
-      bottomBar={keyboardOpen ? <></> : <ProjectTabBar projectId={projectId} />}
+      pushed
+      // With the keyboard up the chat box sits on it, so the home bar's space isn't added below.
+      bottomBar={keyboardOpen ? <></> : undefined}
     >
       <GiftedChat<ChatItem>
         messages={items}
@@ -569,7 +570,9 @@ function NewMessagesPill({ messages }: { messages: ShownChatMessage[] }) {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.background },
-  empty: { flex: 1, justifyContent: 'center' },
+  // Gifted Chat's list runs bottom-up (inverted) and draws the empty state inside it without
+  // turning it back, so it is flipped here to read the right way up.
+  empty: { flex: 1, justifyContent: 'center', transform: [{ scaleY: -1 }] },
   composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',

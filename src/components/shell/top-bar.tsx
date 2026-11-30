@@ -92,14 +92,16 @@ type TopBarButtonProps = {
   onPress: () => void;
   /** A count shown on the corner, such as unread notifications. Hidden at zero. */
   badge?: number;
+  /** A small dot for something new without a count, such as unread chat. */
+  dot?: boolean;
 };
 
 /** A bar icon button: a bare icon with a 48-point touch area. It only shows a background while pressed. */
-export function TopBarButton({ icon, label, onPress, badge = 0 }: TopBarButtonProps) {
+export function TopBarButton({ icon, label, onPress, badge = 0, dot = false }: TopBarButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={badge > 0 ? `${label}, ${badge} new` : label}
+      accessibilityLabel={badge > 0 ? `${label}, ${badge} new` : dot ? `${label}, new` : label}
       hitSlop={(layout.touchTarget - shell.barButton) / 2}
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
@@ -111,6 +113,8 @@ export function TopBarButton({ icon, label, onPress, badge = 0 }: TopBarButtonPr
             {badge > 99 ? '99+' : badge}
           </AppText>
         </View>
+      ) : dot ? (
+        <View style={styles.dot} />
       ) : null}
     </Pressable>
   );
@@ -153,4 +157,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   badgeText: { color: colors.onBrand, fontWeight: '600' },
+  dot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: colors.background,
+    backgroundColor: colors.brand,
+  },
 });
