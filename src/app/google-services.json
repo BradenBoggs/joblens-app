@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1044358940972",
+    "project_id": "joblens-app-a7937",
+    "storage_bucket": "joblens-app-a7937.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1044358940972:android:0deb0473e67889ab904489",
+        "android_client_info": {
+          "package_name": "io.joblens.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBETeTDT8_O0cpSOgiS-xZA34cZca8UCQk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
