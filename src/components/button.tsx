@@ -7,7 +7,7 @@ import { colors, layout, spacing } from '@/theme/tokens';
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  /** `primary` is the page's one orange action; `secondary` is outlined; `danger` is the red Destructive button, for deleting. */
+  /** `primary` is the page's one orange action, with white text; `secondary` is outlined; `danger` is the red Destructive button, for deleting. */
   variant?: 'primary' | 'secondary' | 'danger';
   icon?: IconName;
   disabled?: boolean;
@@ -51,14 +51,14 @@ export function Button({
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={danger ? colors.onDark : colors.text} />
+        <ActivityIndicator color={primary ? colors.onBrand : danger ? colors.onDark : colors.text} />
       ) : (
         <>
           {icon ? (
             <Icon
               name={icon}
               size={18}
-              color={primary ? colors.text : danger ? colors.onDark : colors.secondary}
+              color={primary ? colors.onBrand : danger ? colors.onDark : colors.secondary}
             />
           ) : null}
           <AppText
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   danger: { backgroundColor: colors.danger },
   dangerPressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
-  primaryText: { color: colors.text },
+  primaryText: { color: colors.onBrand },
   secondaryText: { color: colors.secondary },
   dangerText: { color: colors.onDark },
 });

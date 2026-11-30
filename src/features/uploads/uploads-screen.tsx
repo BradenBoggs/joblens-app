@@ -66,7 +66,9 @@ export function UploadsScreen() {
               onPress={() => void runUploadQueue()}
               style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
             >
-              <AppText variant="label">Try now</AppText>
+              <AppText variant="label" style={styles.buttonText}>
+                Try now
+              </AppText>
             </Pressable>
           )}
           <PendingChangesList />
@@ -130,6 +132,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonPressed: { backgroundColor: colors.brandPressed },
+  buttonText: { color: colors.onBrand },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
