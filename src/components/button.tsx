@@ -51,7 +51,9 @@ export function Button({
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={primary ? colors.onBrand : danger ? colors.onDark : colors.text} />
+        <ActivityIndicator
+          color={primary ? colors.onBrand : danger ? colors.onDark : colors.text}
+        />
       ) : (
         <>
           {icon ? (

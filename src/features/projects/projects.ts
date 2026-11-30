@@ -73,9 +73,8 @@ async function downloadProjects(): Promise<Project[]> {
 }
 
 /**
- * One project's details, or `null` when the server has none for it (404). The row
- * in the project list stays: only a refresh of the list decides which projects
- * exist, because a 404 can also come from a server that does not have this endpoint yet.
+ * One project's details, or `null` when the server has none for it (404): it was
+ * deleted. `useProject` then says so and drops it from the saved list.
  */
 async function downloadProjectDetails(publicId: string): Promise<ProjectDetails | null> {
   try {

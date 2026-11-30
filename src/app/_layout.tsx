@@ -102,6 +102,7 @@ function AppNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="uploads" />
+        <Stack.Screen name="move-photo" options={sheetOptions} />
         <Stack.Screen name="notifications/index" />
         <Stack.Screen name="notifications/turn-on" options={sheetOptions} />
         <Stack.Screen name="projects/new" />
@@ -130,7 +131,10 @@ function AppNavigator() {
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={status === 'access-ended'}>
+        <Stack.Screen name="access-ended" />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'signed-out'}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
     </Stack>
