@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 
 import { ToastProvider } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { registerChatChanges } from '@/features/chat/chat-changes';
 import { registerCollectionChanges } from '@/features/collections/collection-changes';
 import { registerTagChanges } from '@/features/tags/tag-changes';
 import { registerNotificationChanges } from '@/features/notifications/notification-changes';
@@ -27,6 +28,7 @@ void SplashScreen.preventAutoHideAsync();
 registerProjectChanges();
 registerCollectionChanges();
 registerTagChanges();
+registerChatChanges();
 registerNotificationChanges();
 
 const theme = {
