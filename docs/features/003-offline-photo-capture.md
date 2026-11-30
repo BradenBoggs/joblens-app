@@ -36,4 +36,6 @@ Laravel owns accounts, project access, upload authorization, checking and storag
 
 Implemented in the photo upload spike ([plan](../exec-plans/active/002-photo-upload-spike.md)). It needs a development build: the native camera doesn't run in Expo Go or the browser. Device testing has not happened yet.
 
+The camera screen (`src/features/capture/camera-screen.tsx`) takes the photo with the same round orange `ActionButton` as the project bar. It opens all of the phone's back lenses as one camera, so pinching zooms across them like the phone's own camera; zoom buttons above the capture button (`zoom-levels.ts`: the wide lens when there is one, 1, 2, and any longer lens) jump to a level and show the current one. Tap to focus is the camera library's own gesture. The last three photos taken pile up bottom right with a count; tapping the pile closes the camera. Library opens the phone's photo picker.
+
 Limits for now: photos only (no video), photos go straight to the project's Media (no collections, checklists or chat), GPS is kept on the phone and not yet sent to the server, and photos are JPEG because the server can't read HEIC until its Cloudflare image processor is on.

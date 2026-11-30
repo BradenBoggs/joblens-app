@@ -43,8 +43,8 @@ type Tile = { key: string; waiting: Capture } | { key: string; item: MediaItem }
 /**
  * A project's Media section: its collections in a row, then a grid of its photos
  * and videos, newest first. Photos taken on this phone lead the grid until
- * JobLens has them. Select (or press and hold a photo) picks photos to add to a
- * collection.
+ * JobLens has them. Pressing and holding a photo starts picking photos to add
+ * to a collection.
  */
 export function ProjectMediaScreen() {
   const router = useRouter();
@@ -128,20 +128,11 @@ export function ProjectMediaScreen() {
       topBar={topBar}
       bottomBar={bottomBar}
       actions={
-        <>
-          <TopBarButton
-            icon="cloud-upload-outline"
-            label="Upload from library"
-            onPress={() => void addFromLibrary()}
-          />
-          {(items?.length ?? 0) > 0 ? (
-            <TopBarButton
-              icon="checkmark-circle-outline"
-              label="Select photos"
-              onPress={() => setSelected(new Set())}
-            />
-          ) : null}
-        </>
+        <TopBarButton
+          icon="cloud-upload-outline"
+          label="Upload from library"
+          onPress={() => void addFromLibrary()}
+        />
       }
     >
       {items === undefined ? (

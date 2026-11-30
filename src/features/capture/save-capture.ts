@@ -22,13 +22,14 @@ function capturesDirectory(): Directory {
 
 /**
  * Move a just-taken photo into the app's own storage and queue it. This never
- * touches the network, so it works the same with or without signal.
+ * touches the network, so it works the same with or without signal. Resolves
+ * with where the photo now is on this phone.
  */
 export async function saveCapture(
   temporaryPath: string,
   project: CaptureProject,
   capturedAt: Date,
-): Promise<void> {
+): Promise<string> {
   const id = Crypto.randomUUID();
   const filename = `IMG_${capturedAt
     .toISOString()
@@ -53,6 +54,8 @@ export async function saveCapture(
   });
 
   void runUploadQueue();
+
+  return destination.uri;
 }
 
 type QueuedPhoto = {
@@ -106,6 +109,9 @@ export async function addPhotosFromLibrary(project: CaptureProject): Promise<num
     selectionLimit: LIBRARY_PICK_LIMIT,
     orderedSelection: true,
     quality: 1,
+    // iPhone hands over the most widely readable form of each photo (JPEG rather than HEIC).
+    preferredAssetRepresentationMode:
+      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
   });
 
   if (picked.canceled) {

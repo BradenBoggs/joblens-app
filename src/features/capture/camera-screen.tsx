@@ -4,25 +4,45 @@ import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
+  type CameraRef,
   type FlashMode,
+  useCameraDevice,
   useCameraPermission,
   usePhotoOutput,
 } from 'react-native-vision-camera';
 
 import { AppText } from '@/components/app-text';
+import { ActionButton } from '@/components/shell/bottom-bar';
 import { CameraStatusPill } from '@/features/connection/connection-bar';
 import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/captures';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { type CaptureProject, LOW_STORAGE_BYTES, saveCapture } from './save-capture';
 import { useAddFromLibrary } from './use-add-from-library';
+import { activeLevel, type ZoomLevel, zoomLabel, zoomLevels } from './zoom-levels';
 
 const flashModes: FlashMode[] = ['off', 'auto', 'on'];
 const flashIcons = { off: 'flash-off', auto: 'flash-outline', on: 'flash' } as const;
+
+/** How many of the latest photos show in the pile. */
+const PILE_SIZE = 3;
+/** How fast a tap on a zoom button zooms. */
+const ZOOM_RATE = 4;
+/** How often the zoom buttons catch up with a pinch. */
+const ZOOM_READ_MS = 200;
+/** The zoom buttons sit this far above the bottom of the screen, clear of the bottom bar. */
+const ZOOM_ABOVE_BAR = 128;
+const PILE_PHOTO = 52;
+/** The newest photo sits straight on top; the ones under it fan out. */
+const pileTilt = [
+  {},
+  { transform: [{ rotate: '7deg' }, { translateX: 4 }] },
+  { transform: [{ rotate: '-10deg' }, { translateX: -5 }] },
+];
 
 /** Full-screen photo capture for one project. Capture never waits for the network. */
 export function CameraScreen({ project }: { project: CaptureProject }) {
@@ -36,7 +56,15 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     qualityPrioritization: 'balanced',
   });
   const [flash, setFlash] = useState<FlashMode>('off');
+  // All of the phone's back lenses as one camera, so zoom moves between them like the phone's own camera.
+  const device = useCameraDevice('back', {
+    physicalDevices: ['ultra-wide-angle', 'wide-angle', 'telephoto'],
+  });
+  const camera = useRef<CameraRef>(null);
+  const [levels, setLevels] = useState<ZoomLevel[]>([]);
+  const [displayZoom, setDisplayZoom] = useState(1);
   const [takenHere, setTakenHere] = useState(0);
+  const [pile, setPile] = useState<string[]>([]);
   const [waiting, setWaiting] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [lowStorage, setLowStorage] = useState(false);
@@ -89,6 +117,39 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     return subscribeToCaptures(refreshWaiting);
   }, [refreshWaiting]);
 
+  const cameraRunning = hasPermission && isFocused && appActive;
+
+  // Pinching is handled by the camera itself; this keeps the zoom buttons in step with it.
+  useEffect(() => {
+    if (!cameraRunning) return;
+
+    const read = () => {
+      const controller = camera.current?.controller;
+      if (!controller) return;
+
+      const next = zoomLevels({
+        zoom: controller.zoom,
+        displayZoom: controller.displayableZoomFactor,
+        minZoom: controller.minZoom,
+        maxZoom: controller.maxZoom,
+        lensSwitchFactors: device?.zoomLensSwitchFactors ?? [],
+      });
+      setLevels((current) =>
+        current.length === next.length && current.every((level, i) => level.zoom === next[i].zoom)
+          ? current
+          : next,
+      );
+      setDisplayZoom(controller.displayableZoomFactor);
+    };
+    const timer = setInterval(read, ZOOM_READ_MS);
+
+    return () => clearInterval(timer);
+  }, [cameraRunning, device]);
+
+  const zoomTo = (level: ZoomLevel) => {
+    void camera.current?.startZoomAnimation(level.zoom, ZOOM_RATE).catch(() => undefined);
+  };
+
   const takePhoto = useCallback(async () => {
     const started = Date.now();
     inFlight.current += 1;
@@ -99,7 +160,8 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         { flashMode: flash, enableShutterSound: true },
         {},
       );
-      await saveCapture(photo.filePath, project, new Date(started));
+      const uri = await saveCapture(photo.filePath, project, new Date(started));
+      setPile((current) => [uri, ...current].slice(0, PILE_SIZE));
       setError(null);
     } catch (captureError) {
       setTakenHere((count) => count - 1);
@@ -118,6 +180,8 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
       await Linking.openSettings();
     }
   };
+
+  const lit = activeLevel(levels, displayZoom);
 
   if (!hasPermission) {
     return (
@@ -151,7 +215,8 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     <View style={styles.screen}>
       <Camera
         style={StyleSheet.absoluteFill}
-        device="back"
+        ref={camera}
+        device={device ?? 'back'}
         isActive={isFocused && appActive}
         outputs={[photoOutput]}
         enableNativeZoomGesture
@@ -196,6 +261,35 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         </View>
       )}
 
+      {levels.length > 1 ? (
+        <View
+          pointerEvents="box-none"
+          style={[styles.zoomRow, { bottom: insets.bottom + ZOOM_ABOVE_BAR }]}
+        >
+          <View style={styles.zoom} accessibilityRole="radiogroup" accessibilityLabel="Zoom">
+            {levels.map((level) => {
+              const active = level === lit;
+
+              return (
+                <Pressable
+                  key={level.display}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  accessibilityLabel={`Zoom ${level.display} times`}
+                  hitSlop={4}
+                  onPress={() => zoomTo(level)}
+                  style={[styles.zoomLevel, active && styles.zoomLevelActive]}
+                >
+                  <AppText variant="caption" style={active ? styles.zoomTextActive : styles.light}>
+                    {active ? `${zoomLabel(displayZoom)}×` : zoomLabel(level.display)}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.lg }]}>
         <Pressable
           accessibilityLabel="Upload from library"
@@ -210,20 +304,34 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
             Library
           </AppText>
         </Pressable>
+        <ActionButton icon="camera" label="Take photo" onPress={() => void takePhoto()} />
         <Pressable
-          accessibilityLabel="Take photo"
           accessibilityRole="button"
-          onPress={() => void takePhoto()}
-          style={({ pressed }) => [styles.shutter, pressed && styles.shutterPressed]}
-        />
-        <View style={styles.counter}>
-          <AppText variant="label" style={styles.light}>
-            {takenHere}
-          </AppText>
-          <AppText variant="caption" style={styles.lightMuted}>
-            taken
-          </AppText>
-        </View>
+          accessibilityLabel={`${takenHere} taken. Close the camera to see them.`}
+          disabled={takenHere === 0}
+          onPress={() => router.back()}
+          style={styles.counter}
+        >
+          {takenHere > 0 ? (
+            <View style={styles.pile}>
+              {pile
+                .map((uri, index) => (
+                  <Image
+                    key={uri}
+                    source={{ uri }}
+                    style={[styles.pileImage, pileTilt[index]]}
+                    accessibilityIgnoresInvertColors
+                  />
+                ))
+                .reverse()}
+              <View style={styles.pileCount}>
+                <AppText variant="micro" style={styles.pileCountText}>
+                  {takenHere}
+                </AppText>
+              </View>
+            </View>
+          ) : null}
+        </Pressable>
       </View>
     </View>
   );
@@ -275,15 +383,46 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(16, 24, 40, 0.55)',
   },
   counter: { width: 88, alignItems: 'center', gap: spacing.xs },
-  shutter: {
-    width: 76,
-    height: 76,
-    borderRadius: 20,
-    borderWidth: 5,
-    borderColor: colors.background,
-    backgroundColor: colors.brand,
+  zoomRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  zoom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.xs,
+    borderRadius: 24,
+    backgroundColor: 'rgba(16, 24, 40, 0.55)',
   },
-  shutterPressed: { backgroundColor: colors.brandPressed, transform: [{ scale: 0.94 }] },
+  zoomLevel: {
+    minWidth: 36,
+    height: 36,
+    borderRadius: 18,
+    paddingHorizontal: spacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomLevelActive: { minWidth: 44, backgroundColor: 'rgba(255, 255, 255, 0.22)' },
+  zoomTextActive: { color: '#FFB48A', fontWeight: '600' },
+  pile: { width: PILE_PHOTO, height: PILE_PHOTO },
+  pileImage: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: layout.radius,
+    borderWidth: 2,
+    borderColor: colors.background,
+    backgroundColor: colors.text,
+  },
+  pileCount: {
+    position: 'absolute',
+    top: -8,
+    right: -10,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  },
+  pileCountText: { color: colors.text, fontWeight: '700' },
   permission: {
     flex: 1,
     backgroundColor: colors.text,
