@@ -1,10 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { z } from 'zod';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -15,14 +14,7 @@ import { ApiError, isApiConfigured, webUrl } from '@/lib/api';
 import { colors, shell, spacing } from '@/theme/tokens';
 
 import { useAuth } from './auth-provider';
-
-const signInSchema = z.object({
-  email: z.string().trim().min(1, 'Enter your email address.'),
-  password: z.string().min(1, 'Enter your password.'),
-  code: z.string().trim(),
-});
-
-type SignInValues = z.infer<typeof signInSchema>;
+import { signInSchema, type SignInValues } from './sign-in-schema';
 
 export function SignInScreen() {
   const { signIn } = useAuth();
@@ -35,7 +27,7 @@ export function SignInScreen() {
     setError,
     formState: { errors, isSubmitting },
   } = useForm<SignInValues>({
-    resolver: zodResolver(signInSchema),
+    resolver: zodResolver(useMemo(() => signInSchema(needsCode), [needsCode])),
     defaultValues: { email: '', password: '', code: '' },
     mode: 'onTouched',
   });

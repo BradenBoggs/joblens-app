@@ -24,6 +24,7 @@ coverage/
 *.pem
 *.mobileprovision
 credentials.json
+google-services.json
 
 # Local tooling
 .DS_Store

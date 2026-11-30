@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 import { createContext, type PropsWithChildren, use, useEffect, useRef, useState } from 'react';
 
 import { usePendingChanges } from '@/features/sync/changes';
-import { pendingCount, subscribeToCaptures } from '@/features/uploads/captures';
+import { pendingCountQuery } from '@/features/uploads/captures';
 import { lastRequestReachedServer, subscribeToRequestResults } from '@/lib/connection';
 
 /**
@@ -43,7 +44,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   const [networkOnline, setNetworkOnline] = useState(true);
   const [requestOnline, setRequestOnline] = useState<boolean | null>(lastRequestReachedServer());
   const [offline, setOffline] = useState(false);
-  const [waitingPhotos, setWaitingPhotos] = useState(0);
+  const { data: waitingPhotos = 0 } = useQuery(pendingCountQuery);
   const changes = usePendingChanges() ?? [];
   const failedChanges = changes.filter((change) => change.state === 'failed').length;
   const waitingChanges = changes.length - failedChanges;
@@ -67,13 +68,6 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
       subscription.remove();
       unsubscribe();
     };
-  }, []);
-
-  useEffect(() => {
-    const load = () => void pendingCount().then(setWaitingPhotos);
-    load();
-
-    return subscribeToCaptures(load);
   }, []);
 
   const waiting = waitingPhotos + waitingChanges;

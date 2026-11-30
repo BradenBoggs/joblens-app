@@ -5,7 +5,10 @@ import { EmptyState } from '@/components/empty-state';
 import { NavigationButton } from '@/components/navigation-button';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
+import { TopBarButton } from '@/components/shell/top-bar';
+import { useChatUnread, useHasChat } from '@/features/chat/use-project-chat';
 import { projectSectionAt, ProjectTabBar } from '@/features/navigation/project-tab-bar';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { useCreatedId } from '@/features/sync/changes';
 
 import { useCurrentProject } from './project-context';
@@ -17,16 +20,22 @@ type ProjectShellProps = PropsWithChildren<{
   skeleton: ReactNode;
   /** Set to false when the section scrolls itself, such as a list. */
   scroll?: boolean;
-  /** Up to two TopBarButtons for this section, such as Select on Media. */
+  /** One TopBarButton for this section, such as Upload on Media. The bell follows it. */
   actions?: ReactNode;
   /** Replaces the top bar and project bar while the section is in a mode of its own (selecting photos). */
   topBar?: ReactNode;
   bottomBar?: ReactNode;
+  /**
+   * For a page opened over the project, such as chat: no project bar and no chat
+   * button, and back returns to the page underneath instead of leaving the project.
+   */
+  pushed?: boolean;
 }>;
 
 /**
  * The shell for every section of a project: the project's name with a back
- * button on top, the project bar below. It also covers the two states every
+ * button, the chat button (with a dot for unread messages) and the bell on top,
+ * the project bar below. It also covers the two states every
  * section shares: still loading, and a project that is no longer on the phone.
  */
 export function ProjectShell({
@@ -36,13 +45,23 @@ export function ProjectShell({
   actions,
   topBar,
   bottomBar,
+  pushed = false,
   children,
 }: ProjectShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { project, projectId } = useCurrentProject();
-  // Back leaves the project, whichever section is open.
-  const leave = () => (router.canDismiss() ? router.dismiss() : router.replace('/projects'));
+  const hasChat = useHasChat();
+  const unread = useChatUnread(projectId);
+  // Back leaves the project, whichever section is open. A pushed page goes back to the section.
+  const leave = () => {
+    if (pushed) {
+      if (router.canGoBack()) router.back();
+      else router.replace({ pathname: '/projects/[projectId]', params: { projectId } });
+    } else if (router.canDismiss()) router.dismiss();
+    else router.replace('/projects');
+  };
+  const projectBar = pushed ? bottomBar : (bottomBar ?? <ProjectTabBar projectId={projectId} />);
 
   // A project made on this phone moves to its real address once JobLens has created it.
   const createdId = useCreatedId(projectId);
@@ -58,7 +77,7 @@ export function ProjectShell({
     return (
       <AppShell
         topBar={<PageTopBar title="Project" subtitle={section} onBack={leave} />}
-        bottomBar={<ProjectTabBar projectId={projectId} />}
+        bottomBar={projectBar}
       >
         {skeleton}
       </AppShell>
@@ -82,10 +101,30 @@ export function ProjectShell({
     <AppShell
       topBar={
         topBar ?? (
-          <PageTopBar title={project.name} subtitle={section} onBack={leave} actions={actions} />
+          <PageTopBar
+            title={project.name}
+            subtitle={section}
+            onBack={leave}
+            actions={
+              <>
+                {actions}
+                {hasChat && !pushed ? (
+                  <TopBarButton
+                    icon="messages-square"
+                    label="Chat"
+                    dot={unread}
+                    onPress={() =>
+                      router.push({ pathname: '/projects/[projectId]/chat', params: { projectId } })
+                    }
+                  />
+                ) : null}
+                <NotificationBell />
+              </>
+            }
+          />
         )
       }
-      bottomBar={bottomBar ?? <ProjectTabBar projectId={projectId} />}
+      bottomBar={projectBar}
       scroll={scroll}
     >
       {children}

@@ -72,6 +72,8 @@ type QueuedPhoto = {
   location: Location.LocationObject | null;
   source: 'phone_camera' | 'phone_upload';
   tagIds?: string[];
+  /** The chat message the photo was sent in, when it was. */
+  chatClientKey?: string;
 };
 
 /** Put a photo that is already in the app's storage on the upload queue. */
@@ -97,6 +99,8 @@ async function queueCapture(photo: QueuedPhoto): Promise<void> {
     next_attempt_at: 0,
     error: null,
     tag_ids: photo.tagIds && photo.tagIds.length > 0 ? JSON.stringify(photo.tagIds) : null,
+    chat_client_key: photo.chatClientKey ?? null,
+    chat_message_id: null,
   });
 }
 
@@ -125,10 +129,26 @@ export async function addPhotosFromLibrary(project: CaptureProject): Promise<num
     return 0;
   }
 
+  const added = await queuePickedPhotos(project, picked.assets);
+  void runUploadQueue();
+
+  return added;
+}
+
+/**
+ * Copy photos the phone's picker or camera handed over into the app's storage and
+ * queue them. Photos sent in a chat message carry its `client_key`, so they wait
+ * for the message and upload into it. Resolves with how many were queued.
+ */
+export async function queuePickedPhotos(
+  project: CaptureProject,
+  assets: ImagePicker.ImagePickerAsset[],
+  chatClientKey?: string,
+): Promise<number> {
   const addedAt = Date.now();
   let added = 0;
 
-  for (const asset of picked.assets) {
+  for (const asset of assets) {
     const id = Crypto.randomUUID();
     const source = new File(asset.uri);
     const filename = libraryFilename(asset.fileName, source.extension, id);
@@ -146,11 +166,10 @@ export async function addPhotosFromLibrary(project: CaptureProject): Promise<num
       // Never the phone's position now: JobLens reads where it was taken from the file's own GPS.
       location: null,
       source: 'phone_upload',
+      chatClientKey,
     });
     added += 1;
   }
-
-  void runUploadQueue();
 
   return added;
 }

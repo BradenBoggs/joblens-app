@@ -27,22 +27,16 @@ export type Capture = {
   next_attempt_at: number;
   error: string | null;
   /** The tags it gets when it uploads, as a JSON list of tag ids (phone ids for tags made here). */
-  tag_ids: string | null;
+  tag_ids?: string | null;
+  /** Set when the photo was sent in a chat message: the message's `client_key` on this phone. */
+  chat_client_key?: string | null;
+  /** The chat message it uploads into, once JobLens has the message. */
+  chat_message_id?: string | null;
   updated_at: number;
 };
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-
-/** Screens subscribe so counts and rows refresh when a capture changes. */
-export function subscribeToCaptures(listener: Listener): () => void {
-  listeners.add(listener);
-
-  return () => listeners.delete(listener);
-}
-
+/** Every write to the captures table calls this, so each capture query reads the table again. */
 export function notifyCapturesChanged(): void {
-  listeners.forEach((listener) => listener());
   void queryClient.invalidateQueries({ queryKey: capturesQuery.queryKey });
 }
 
@@ -53,6 +47,24 @@ export function notifyCapturesChanged(): void {
 export const capturesQuery = queryOptions({
   queryKey: ['captures'] as const,
   queryFn: () => listCaptures(),
+  networkMode: 'always',
+  staleTime: Infinity,
+  meta: { persist: false },
+});
+
+/** How many photos JobLens has not accepted yet, on the whole phone. */
+export const pendingCountQuery = queryOptions({
+  queryKey: [...capturesQuery.queryKey, 'pending-count'] as const,
+  queryFn: () => pendingCount(),
+  networkMode: 'always',
+  staleTime: Infinity,
+  meta: { persist: false },
+});
+
+/** The same count for each project. */
+export const pendingCountsByProjectQuery = queryOptions({
+  queryKey: [...capturesQuery.queryKey, 'pending-by-project'] as const,
+  queryFn: () => pendingCountsByProject(),
   networkMode: 'always',
   staleTime: Infinity,
   meta: { persist: false },
@@ -70,8 +82,9 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
   await db.runAsync(
     `INSERT INTO captures (id, project_public_id, project_name, file_uri, filename, content_type, size,
       captured_at, latitude, longitude, location_accuracy, capture_source, idempotency_key, session_key,
-      media_public_id, state, attempts, next_attempt_at, error, tag_ids, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      media_public_id, state, attempts, next_attempt_at, error, tag_ids, chat_client_key, chat_message_id,
+      updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     capture.id,
     capture.project_public_id,
     capture.project_name,
@@ -91,7 +104,9 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     capture.attempts,
     capture.next_attempt_at,
     capture.error,
-    capture.tag_ids,
+    capture.tag_ids ?? null,
+    capture.chat_client_key ?? null,
+    capture.chat_message_id ?? null,
     Date.now(),
   );
   notifyCapturesChanged();

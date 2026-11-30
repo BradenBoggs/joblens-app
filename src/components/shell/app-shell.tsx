@@ -6,6 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConnectionBar } from '@/features/connection/connection-bar';
 import { colors, layout, spacing } from '@/theme/tokens';
 
+/**
+ * The height of `KeyboardToolbar`. react-native-keyboard-controller defines it
+ * (`KEYBOARD_TOOLBAR_HEIGHT` in its KeyboardToolbar constants) but does not
+ * export it, so it is repeated here.
+ */
+const KEYBOARD_TOOLBAR_HEIGHT = 42;
+
 type AppShellProps = PropsWithChildren<{
   /** Slot above the content. Leave empty for a page with no top bar. */
   topBar?: ReactNode;
@@ -37,8 +44,8 @@ export function AppShell({ topBar, bottomBar, scroll = true, children }: AppShel
       {scroll ? (
         <KeyboardAwareScrollView
           style={styles.body}
-          // Room for the keyboard's toolbar (KEYBOARD_TOOLBAR_HEIGHT, 42 pt) and the usual space.
-          bottomOffset={spacing.xl + 42}
+          // Room for the keyboard's toolbar and the usual space.
+          bottomOffset={spacing.xl + KEYBOARD_TOOLBAR_HEIGHT}
           contentContainerStyle={[
             styles.content,
             {

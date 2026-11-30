@@ -67,20 +67,23 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     `);
   }
 
+  // Chat photos (version 5 in the phone app spec): a photo sent in a chat message waits for
+  // its message, then uploads into it. Columns are added when missing rather than behind a
+  // version number, so this runs whichever order the other features' migrations arrive in.
+  const captureColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(captures)');
+  const has = (column: string) => captureColumns.some((row) => row.name === column);
+  if (!has('chat_client_key'))
+    await db.execAsync('ALTER TABLE captures ADD COLUMN chat_client_key TEXT');
+  if (!has('chat_message_id'))
+    await db.execAsync('ALTER TABLE captures ADD COLUMN chat_message_id TEXT');
   // Photos taken with camera tags on remember them (a JSON list of tag ids) until they upload.
-  if ((version?.user_version ?? 0) < 3) {
-    await db.execAsync(`
-      ALTER TABLE captures ADD COLUMN tag_ids TEXT;
-      PRAGMA user_version = 3;
-    `);
-  }
+  if (!has('tag_ids')) await db.execAsync('ALTER TABLE captures ADD COLUMN tag_ids TEXT');
 
   // How each photo was added, sent with its upload. Before this, only the camera saved a position.
-  if ((version?.user_version ?? 0) < 4) {
+  if (!has('capture_source')) {
     await db.execAsync(`
       ALTER TABLE captures ADD COLUMN capture_source TEXT;
       UPDATE captures SET capture_source = 'phone_camera' WHERE latitude IS NOT NULL;
-      PRAGMA user_version = 4;
     `);
   }
 

@@ -16,7 +16,7 @@ npm start
 
 The camera is native code, so the app needs a development build (see Native builds below); it doesn't run in Expo Go or a browser. Your phone must be able to reach the development server and the JobLens server.
 
-`EXPO_PUBLIC_API_URL` is the only setting. It is public and built into the app, so it must never hold a secret.
+`EXPO_PUBLIC_API_URL` is the server address. `EXPO_PUBLIC_SENTRY_DSN` turns on crash reporting (see Error reporting below). Both are public and built into the app, so they must never hold a secret.
 
 | Command                      | Purpose                                                                    |
 | ---------------------------- | -------------------------------------------------------------------------- |
@@ -70,6 +70,25 @@ npx eas-cli@latest build --profile development --platform ios
 These are later account/build operations, not prerequisites for the shell. The initial bundle/package identifier is `io.joblens.app` and the URL scheme is `joblens`; verify identifiers before registering store apps. Install a development build, then use `npm start` for daily work.
 
 Native `ios/` and `android/` directories are generated through Expo Continuous Native Generation and are not committed. Make native configuration changes through app configuration and supported config plugins. Camera and location permissions are declared in `app.json` for photo capture.
+
+## Error reporting
+
+Crashes and errors go to Sentry (`@sentry/react-native`, set up in `src/lib/sentry.ts`), project `joblensio/joblens-app`.
+
+- Each EAS profile reports to its own environment: `development`, `preview` or `production` (`EXPO_PUBLIC_SENTRY_ENVIRONMENT` in `eas.json`).
+- Running against Metro on your own phone sends nothing. Set `EXPO_PUBLIC_SENTRY_DEV=1` in `.env` to test reporting locally.
+- Reports carry the member's `public_id` only: no name, email, workspace, IP address or route values (`sendDefaultPii: false`).
+- One screen change in ten is traced (Expo Router route names only). Errors caught by Expo Router's `ErrorBoundary` are reported too.
+- Release builds upload source maps during EAS Build, using the `SENTRY_AUTH_TOKEN` EAS environment variable. Never put that token in `.env` files that get committed or in an `EXPO_PUBLIC_` value.
+
+Set the DSN and token once per EAS environment:
+
+```bash
+npx eas-cli@latest env:create --name EXPO_PUBLIC_SENTRY_DSN --value <dsn> --visibility plaintext --environment development --environment preview --environment production
+npx eas-cli@latest env:create --name SENTRY_AUTH_TOKEN --value <token> --visibility secret --environment preview --environment production
+```
+
+After `eas update`, upload that update's source maps with `npx eas-cli@latest env:exec production 'npx @sentry/expo-upload-sourcemaps dist'` (needs the token stored with `sensitive` visibility instead of `secret`).
 
 ## Verification and references
 

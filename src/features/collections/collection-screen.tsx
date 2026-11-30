@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
-import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
@@ -11,7 +11,7 @@ import {
   GRID_GAP,
   GridCell,
   GridGap,
-  gridSize,
+  useGridSize,
   MediaRowSkeleton,
   MediaSkeleton,
   MediaTile,
@@ -32,8 +32,7 @@ export function CollectionScreen({
   collectionId: string;
 }) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const { edge, size } = gridSize(width);
+  const { edge, size } = useGridSize();
   const { collection, items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
     useCollectionMedia(projectId, collectionId);
 

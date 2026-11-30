@@ -8,7 +8,7 @@ type Section = {
   pathname:
     | '/projects/[projectId]'
     | '/projects/[projectId]/checklists'
-    | '/projects/[projectId]/chat'
+    | '/projects/[projectId]/collections'
     | '/projects/[projectId]/more';
   label: string;
   icon: ComponentProps<typeof BottomBarItem>['icon'];
@@ -24,10 +24,10 @@ const checklists: Section = {
   label: 'Checklists',
   icon: 'clipboard-check',
 };
-const chat: Section = {
-  pathname: '/projects/[projectId]/chat',
-  label: 'Chat',
-  icon: 'messages-square',
+const collections: Section = {
+  pathname: '/projects/[projectId]/collections',
+  label: 'Collections',
+  icon: 'folder',
 };
 const more: Section = {
   pathname: '/projects/[projectId]/more',
@@ -37,7 +37,7 @@ const more: Section = {
 
 /** The section of a project that an address (from `usePathname`) shows; Media when none matches. */
 export function projectSectionAt(pathname: string, projectId: string): Section['pathname'] {
-  const sections = [checklists, chat, more];
+  const sections = [collections, checklists, more];
 
   return (
     sections.find((section) => pathname === section.pathname.replace('[projectId]', projectId))
@@ -46,8 +46,9 @@ export function projectSectionAt(pathname: string, projectId: string): Section['
 }
 
 /**
- * The bottom bar inside a project: Media, Checklists, the camera, Chat and
- * More. The camera is the one orange button and opens over both bars.
+ * The bottom bar inside a project: Media, Collections, the camera, Checklists
+ * and More. The camera is the one orange button and opens over both bars. Chat
+ * isn't here: it opens full screen from the project's top bar.
  */
 export function ProjectTabBar({ projectId }: { projectId: string }) {
   const router = useRouter();
@@ -66,7 +67,7 @@ export function ProjectTabBar({ projectId }: { projectId: string }) {
   return (
     <BottomBar>
       {item(media)}
-      {item(checklists)}
+      {item(collections)}
       <BottomBarAction
         icon="camera"
         label="Take photos"
@@ -74,7 +75,7 @@ export function ProjectTabBar({ projectId }: { projectId: string }) {
           router.navigate({ pathname: '/projects/[projectId]/camera', params: { projectId } })
         }
       />
-      {item(chat)}
+      {item(checklists)}
       {item(more)}
     </BottomBar>
   );

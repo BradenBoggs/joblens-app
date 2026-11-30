@@ -4,6 +4,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { PageHeading } from '@/components/screen';
 import { useAuth } from '@/features/auth/auth-provider';
+import { AlertsOffRow } from '@/features/notifications/alerts-off-row';
 import { pendingCount } from '@/features/uploads/captures';
 import { UploadNotice } from '@/features/uploads/upload-notice';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -32,6 +33,7 @@ export function AccountScreen() {
   return (
     <>
       <PageHeading title="Account" />
+      <AlertsOffRow />
       <View style={styles.details}>
         <AppText variant="label">{member?.user.name ?? 'Signed in'}</AppText>
         {member && (
