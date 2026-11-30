@@ -6,6 +6,7 @@ import { NavigationButton } from '@/components/navigation-button';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
 import { projectSectionAt, ProjectTabBar } from '@/features/navigation/project-tab-bar';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { useCreatedId } from '@/features/sync/changes';
 
 import { useCurrentProject } from './project-context';
@@ -17,7 +18,7 @@ type ProjectShellProps = PropsWithChildren<{
   skeleton: ReactNode;
   /** Set to false when the section scrolls itself, such as a list. */
   scroll?: boolean;
-  /** Up to two TopBarButtons for this section, such as Select on Media. */
+  /** One TopBarButton for this section, such as Upload on Media. The bell follows it. */
   actions?: ReactNode;
   /** Replaces the top bar and project bar while the section is in a mode of its own (selecting photos). */
   topBar?: ReactNode;
@@ -82,7 +83,17 @@ export function ProjectShell({
     <AppShell
       topBar={
         topBar ?? (
-          <PageTopBar title={project.name} subtitle={section} onBack={leave} actions={actions} />
+          <PageTopBar
+            title={project.name}
+            subtitle={section}
+            onBack={leave}
+            actions={
+              <>
+                {actions}
+                <NotificationBell />
+              </>
+            }
+          />
         )
       }
       bottomBar={bottomBar ?? <ProjectTabBar projectId={projectId} />}
