@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { layout, spacing } from '@/theme/tokens';
 
@@ -9,6 +9,11 @@ import { layout, spacing } from '@/theme/tokens';
  */
 export function listEdge(windowWidth: number): number {
   return Math.max(spacing.gutter, (windowWidth - layout.contentWidth) / 2 + spacing.gutter);
+}
+
+/** `listEdge` for the current window, updated when the phone rotates. */
+export function useListEdge(): number {
+  return listEdge(useWindowDimensions().width);
 }
 
 /** Space between list rows, for FlashList's `ItemSeparatorComponent`. */

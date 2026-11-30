@@ -1,5 +1,5 @@
 import Echo from 'laravel-echo';
-import Pusher from 'pusher-js/react-native';
+import * as PusherModule from 'pusher-js/react-native';
 import { useEffect, useState } from 'react';
 
 import { getStoredToken } from '@/features/auth/token-store';
@@ -14,6 +14,15 @@ export type ChatEvent = {
   message: string;
   action: 'created' | 'updated' | 'deleted';
 };
+
+/**
+ * pusher-js's React Native build exports the class as `Pusher` on a CommonJS module, while
+ * its types declare a default export; a default import is then the module object, which
+ * Echo can't construct ("Object cannot be used as a constructor"). This takes the class itself.
+ */
+const Pusher =
+  (PusherModule as unknown as { Pusher?: typeof PusherModule.default }).Pusher ??
+  PusherModule.default;
 
 let echo: Echo<'reverb'> | null = null;
 let configuredFor: string | null = null;
@@ -72,18 +81,21 @@ export function useChatEvents(
     let stopped = false;
     let cleanup = () => {};
 
-    void connect(realtime).then((client) => {
-      if (!client || stopped) return;
-      const connection = client.connector.pusher.connection;
-      const onState = ({ current }: { current: string }) => setLive(current === 'connected');
-      connection.bind('state_change', onState);
-      setLive(connection.state === 'connected');
-      client.private(channelName).listen('.chat.message', onEvent);
-      cleanup = () => {
-        connection.unbind('state_change', onState);
-        client.leave(channelName);
-      };
-    });
+    void connect(realtime)
+      .then((client) => {
+        if (!client || stopped) return;
+        const connection = client.connector.pusher.connection;
+        const onState = ({ current }: { current: string }) => setLive(current === 'connected');
+        connection.bind('state_change', onState);
+        setLive(connection.state === 'connected');
+        client.private(channelName).listen('.chat.message', onEvent);
+        cleanup = () => {
+          connection.unbind('state_change', onState);
+          client.leave(channelName);
+        };
+      })
+      // Live updates are extra: if the socket can't start, the screen keeps polling.
+      .catch(() => setLive(false));
 
     return () => {
       stopped = true;

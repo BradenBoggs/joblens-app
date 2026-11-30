@@ -33,18 +33,8 @@ export type Capture = {
   updated_at: number;
 };
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-
-/** Screens subscribe so counts and rows refresh when a capture changes. */
-export function subscribeToCaptures(listener: Listener): () => void {
-  listeners.add(listener);
-
-  return () => listeners.delete(listener);
-}
-
+/** Every write to the captures table calls this, so each capture query reads the table again. */
 export function notifyCapturesChanged(): void {
-  listeners.forEach((listener) => listener());
   void queryClient.invalidateQueries({ queryKey: capturesQuery.queryKey });
 }
 
@@ -55,6 +45,24 @@ export function notifyCapturesChanged(): void {
 export const capturesQuery = queryOptions({
   queryKey: ['captures'] as const,
   queryFn: () => listCaptures(),
+  networkMode: 'always',
+  staleTime: Infinity,
+  meta: { persist: false },
+});
+
+/** How many photos JobLens has not accepted yet, on the whole phone. */
+export const pendingCountQuery = queryOptions({
+  queryKey: [...capturesQuery.queryKey, 'pending-count'] as const,
+  queryFn: () => pendingCount(),
+  networkMode: 'always',
+  staleTime: Infinity,
+  meta: { persist: false },
+});
+
+/** The same count for each project. */
+export const pendingCountsByProjectQuery = queryOptions({
+  queryKey: [...capturesQuery.queryKey, 'pending-by-project'] as const,
+  queryFn: () => pendingCountsByProject(),
   networkMode: 'always',
   staleTime: Infinity,
   meta: { persist: false },

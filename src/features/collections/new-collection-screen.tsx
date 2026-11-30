@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
 
 import { useToast } from '@/components/toast';
 import { useConnection } from '@/features/connection/connection-provider';
@@ -22,6 +23,10 @@ export function NewCollectionScreen({
   const toast = useToast();
   const { offline } = useConnection();
   const { collections } = useCollections(projectId);
+  const existingNames = useMemo(
+    () => (collections ?? []).map((collection) => collection.name),
+    [collections],
+  );
   const photos = `${mediaIds.length} ${mediaIds.length === 1 ? 'photo' : 'photos'}`;
 
   const create = async (name: string) => {
@@ -37,10 +42,7 @@ export function NewCollectionScreen({
 
   return (
     <SheetContent title={mediaIds.length > 0 ? `New collection for ${photos}` : 'New collection'}>
-      <NewCollectionForm
-        existingNames={(collections ?? []).map((collection) => collection.name)}
-        onCreate={(name) => void create(name)}
-      />
+      <NewCollectionForm existingNames={existingNames} onCreate={(name) => void create(name)} />
     </SheetContent>
   );
 }

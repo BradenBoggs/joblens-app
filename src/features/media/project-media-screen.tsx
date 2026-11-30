@@ -1,14 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -34,7 +27,7 @@ import {
   GRID_GAP,
   GridCell,
   GridGap,
-  gridSize,
+  useGridSize,
   MediaRowSkeleton,
   MediaSkeleton,
   MediaTile,
@@ -58,7 +51,6 @@ const ROW_TAGS = 12;
 export function ProjectMediaScreen() {
   const router = useRouter();
   const { projectId, project, details } = useCurrentProject();
-  const { width } = useWindowDimensions();
   // The tag filter lives in the address, so the All tags sheet can set it.
   const params = useLocalSearchParams<{ tags?: string; match?: string }>();
   const filter: TagFilter = {
@@ -79,7 +71,7 @@ export function ProjectMediaScreen() {
   const [viewing, setViewing] = useState<MediaItem | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
 
-  const { edge, size } = gridSize(width);
+  const { edge, size } = useGridSize();
   const selecting = selected !== null;
 
   const tiles: Tile[] = [
@@ -249,7 +241,7 @@ export function ProjectMediaScreen() {
                       accessibilityRole="link"
                       hitSlop={12}
                       onPress={() =>
-                        router.push({
+                        router.navigate({
                           pathname: '/projects/[projectId]/collections',
                           params: { projectId },
                         })

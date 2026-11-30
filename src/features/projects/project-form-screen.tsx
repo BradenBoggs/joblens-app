@@ -226,22 +226,17 @@ function initialValues(project?: ProjectDetails): ProjectFormValues {
   };
 }
 
-/** The schema has already trimmed every field; an empty one is saved as no value. */
-function text(value: string): string | null {
-  return value === '' ? null : value;
-}
-
 function projectFields(draft: ProjectFormResult, current: LocationFields | null): ProjectFields {
   return {
     name: draft.name,
-    description: text(draft.description),
+    description: draft.description,
     location: {
-      address_line_1: text(draft.street),
+      address_line_1: draft.street,
       // The phone has no field for a second line; keep the one already saved.
       address_line_2: current?.address_line_2 ?? null,
-      city: text(draft.city),
-      region: text(draft.region),
-      postal_code: text(draft.postalCode),
+      city: draft.city,
+      region: draft.region,
+      postal_code: draft.postalCode,
       // The app launches in the USA only (Braden, November 7, 2026).
       country_code: current?.country_code ?? 'US',
     },
@@ -249,9 +244,9 @@ function projectFields(draft: ProjectFormResult, current: LocationFields | null)
 }
 
 function customerFields(draft: ProjectFormResult): CustomerFields | null {
-  const name = text(draft.customerName);
+  const { customerName: name, customerPhone: phone, customerEmail: email } = draft;
 
-  return name ? { name, phone: text(draft.customerPhone), email: text(draft.customerEmail) } : null;
+  return name ? { name, phone, email } : null;
 }
 
 const styles = StyleSheet.create({

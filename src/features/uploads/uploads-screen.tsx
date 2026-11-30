@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
-import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { File } from 'expo-file-system';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
-import { listEdge, SmallGap } from '@/components/list-layout';
+import { SmallGap, useListEdge } from '@/components/list-layout';
 import { PendingChangesList } from '@/features/sync/pending-changes-list';
 import { colors, layout, spacing } from '@/theme/tokens';
 
-import { type Capture, deleteCapture, listCaptures, subscribeToCaptures } from './captures';
+import { type Capture, capturesQuery, deleteCapture } from './captures';
 import { retryCapture, runUploadQueue } from './upload-queue';
 
 const stateLabels: Record<Capture['state'], string> = {
@@ -21,16 +21,8 @@ const stateLabels: Record<Capture['state'], string> = {
 };
 
 export function UploadsScreen() {
-  const [captures, setCaptures] = useState<Capture[] | null>(null);
-  const { width } = useWindowDimensions();
-
-  const load = useCallback(() => void listCaptures().then(setCaptures), []);
-
-  useEffect(() => {
-    load();
-
-    return subscribeToCaptures(load);
-  }, [load]);
+  const { data: captures } = useQuery(capturesQuery);
+  const edge = useListEdge();
 
   const discard = (capture: Capture) =>
     Alert.alert(
@@ -59,7 +51,7 @@ export function UploadsScreen() {
       data={captures ?? []}
       keyExtractor={(capture) => capture.id}
       style={styles.list}
-      contentContainerStyle={[styles.content, { paddingHorizontal: listEdge(width) }]}
+      contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
       ItemSeparatorComponent={SmallGap}
       ListHeaderComponent={
         <View style={styles.header}>
@@ -81,7 +73,7 @@ export function UploadsScreen() {
         </View>
       }
       ListEmptyComponent={
-        captures === null ? undefined : (
+        captures === undefined ? undefined : (
           <EmptyState
             icon="cloud-check"
             title="No photos waiting"

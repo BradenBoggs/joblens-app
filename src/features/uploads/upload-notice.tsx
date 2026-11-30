@@ -1,12 +1,12 @@
 import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { colors, layout, spacing } from '@/theme/tokens';
 
-import { pendingCount, subscribeToCaptures } from './captures';
+import { pendingCountQuery } from './captures';
 
 type UploadNoticeProps = {
   /** Show the row even when nothing is waiting, as on Account. */
@@ -19,14 +19,7 @@ type UploadNoticeProps = {
  */
 export function UploadNotice({ showWhenEmpty = false }: UploadNoticeProps) {
   const router = useRouter();
-  const [waiting, setWaiting] = useState(0);
-
-  useEffect(() => {
-    const load = () => void pendingCount().then(setWaiting);
-    load();
-
-    return subscribeToCaptures(load);
-  }, []);
+  const { data: waiting = 0 } = useQuery(pendingCountQuery);
 
   if (waiting === 0 && !showWhenEmpty) return null;
 
