@@ -20,8 +20,6 @@ type ProjectShellProps = PropsWithChildren<{
   skeleton: ReactNode;
   /** Set to false when the section scrolls itself, such as a list. */
   scroll?: boolean;
-  /** One TopBarButton for this section, such as Upload on Media. The bell follows it. */
-  actions?: ReactNode;
   /** Replaces the top bar and project bar while the section is in a mode of its own (selecting photos). */
   topBar?: ReactNode;
   bottomBar?: ReactNode;
@@ -33,8 +31,9 @@ type ProjectShellProps = PropsWithChildren<{
 }>;
 
 /**
- * The shell for every section of a project: the project's name with a back
- * button, the chat button (with a dot for unread messages) and the bell on top,
+ * The shell for every section of a project: back and the project's name on the
+ * left, the chat button (with a dot for unread messages) and the bell on the right,
+ * the same on every section (a section's own action, such as Upload, sits in the page),
  * the project bar below. It also covers the two states every
  * section shares: still loading, and a project that is no longer on the phone.
  */
@@ -42,7 +41,6 @@ export function ProjectShell({
   section,
   skeleton,
   scroll,
-  actions,
   topBar,
   bottomBar,
   pushed = false,
@@ -76,7 +74,7 @@ export function ProjectShell({
   if (project === undefined) {
     return (
       <AppShell
-        topBar={<PageTopBar title="Project" subtitle={section} onBack={leave} />}
+        topBar={<PageTopBar title="Project" subtitle={section} onBack={leave} titleAlign="start" />}
         bottomBar={projectBar}
       >
         {skeleton}
@@ -86,7 +84,7 @@ export function ProjectShell({
 
   if (project === null) {
     return (
-      <AppShell topBar={<PageTopBar title="Project" onBack={leave} />}>
+      <AppShell topBar={<PageTopBar title="Project" onBack={leave} titleAlign="start" />}>
         <EmptyState
           icon="folder-open"
           title="This project isn't on this phone"
@@ -105,9 +103,9 @@ export function ProjectShell({
             title={project.name}
             subtitle={section}
             onBack={leave}
+            titleAlign="start"
             actions={
               <>
-                {actions}
                 {hasChat && !pushed ? (
                   <TopBarButton
                     icon="messages-square"
