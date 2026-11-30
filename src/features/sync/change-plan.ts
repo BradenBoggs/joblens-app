@@ -35,6 +35,19 @@ export type ChangePayloads = {
   update_status: { status: 'opened' | 'closed' };
   create_collection: { local_id: string; idempotency_key: string; name: string };
   organize_media: { media: string[]; collections_add: string[]; collection_name: string };
+  send_chat_message: {
+    /** Makes a resend after lost signal post once; also links the message's photos on the phone. */
+    client_key: string;
+    body: string;
+    mentions: string[];
+    reply_to: string | null;
+    /** Photos that upload into the message once JobLens has it. */
+    attachments: number;
+    /** Shown in the message until JobLens has it. Never sent. */
+    reply_excerpt?: { author_name: string | null; excerpt: string } | null;
+  };
+  edit_chat_message: { message_id: string; body: string; mentions: string[] };
+  delete_chat_message: { message_id: string };
 };
 
 export type ChangeKind = keyof ChangePayloads;
@@ -52,7 +65,7 @@ export type PendingChange<K extends ChangeKind = ChangeKind> = {
   created_at: number;
 };
 
-export type ChangeRequest = { path: string; method: 'POST' | 'PATCH'; body: unknown };
+export type ChangeRequest = { path: string; method: 'POST' | 'PATCH' | 'DELETE'; body?: unknown };
 
 const LOCAL_PREFIX = 'local-';
 const MAX_BACKOFF_MS = 5 * 60 * 1000;
@@ -136,6 +149,38 @@ export function requestFor(
         body: { name: payload.name, idempotency_key: payload.idempotency_key },
       };
     }
+    case 'send_chat_message': {
+      const payload = change.payload as ChangePayloads['send_chat_message'];
+
+      return {
+        path: `${base}/chat/messages`,
+        method: 'POST',
+        body: {
+          client_key: payload.client_key,
+          body: payload.body,
+          mentions: payload.mentions,
+          reply_to: payload.reply_to,
+          attachments: payload.attachments,
+        },
+      };
+    }
+    case 'edit_chat_message': {
+      const payload = change.payload as ChangePayloads['edit_chat_message'];
+
+      return {
+        path: `${base}/chat/messages/${encodeURIComponent(payload.message_id)}`,
+        method: 'PATCH',
+        body: { body: payload.body, mentions: payload.mentions },
+      };
+    }
+    case 'delete_chat_message': {
+      const payload = change.payload as ChangePayloads['delete_chat_message'];
+
+      return {
+        path: `${base}/chat/messages/${encodeURIComponent(payload.message_id)}`,
+        method: 'DELETE',
+      };
+    }
     case 'organize_media': {
       const payload = change.payload as ChangePayloads['organize_media'];
       const collections = payload.collections_add.map((id) => (isLocalId(id) ? resolve(id) : id));
@@ -200,6 +245,12 @@ export function describeChange(change: PendingChange, projectName: string | null
 
       return `Add ${count} ${count === 1 ? 'photo' : 'photos'} to ${payload.collection_name}`;
     }
+    case 'send_chat_message':
+      return `Chat message${where}`;
+    case 'edit_chat_message':
+      return `Edited chat message${where}`;
+    case 'delete_chat_message':
+      return `Deleted chat message${where}`;
   }
 
   return 'Change';

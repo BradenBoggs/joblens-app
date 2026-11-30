@@ -62,7 +62,9 @@ async function processQueue(): Promise<void> {
     const concurrency = network.type === Network.NetworkStateType.WIFI ? 6 : 3;
     const batch = await db.getAllAsync<Capture>(
       // Photos of a project still only on this phone wait until JobLens has created it.
-      `SELECT * FROM captures WHERE state = 'waiting' AND next_attempt_at <= ? AND project_public_id NOT LIKE 'local-%' ORDER BY captured_at LIMIT ?`,
+      // Chat photos also wait until JobLens has their message.
+      `SELECT * FROM captures WHERE state = 'waiting' AND next_attempt_at <= ? AND project_public_id NOT LIKE 'local-%'
+        AND (chat_client_key IS NULL OR chat_message_id IS NOT NULL) ORDER BY captured_at LIMIT ?`,
       Date.now(),
       concurrency,
     );
@@ -109,6 +111,7 @@ async function sendCapture(capture: Capture): Promise<SendResult> {
           filename: capture.filename,
           content_type: capture.content_type,
           size: capture.size,
+          ...(capture.chat_message_id ? { chat_message_id: capture.chat_message_id } : {}),
         },
       },
     );

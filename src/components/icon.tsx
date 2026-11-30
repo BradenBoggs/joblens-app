@@ -1,4 +1,6 @@
 import {
+  ArrowDown,
+  ArrowUp,
   Camera,
   Check,
   CheckCheck,
@@ -16,6 +18,7 @@ import {
   CloudUpload,
   Compass,
   Ellipsis,
+  FileCheck,
   FolderOpen,
   Folders,
   House,
@@ -30,6 +33,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Reply,
   RotateCcw,
   Search,
   SquareCheckBig,
@@ -47,6 +51,8 @@ import type { StyleProp, ViewStyle } from 'react-native';
  * Add an icon here before using it, so the app's icons stay one family.
  */
 const icons = {
+  'arrow-down': ArrowDown,
+  'arrow-up': ArrowUp,
   camera: Camera,
   check: Check,
   'check-check': CheckCheck,
@@ -64,6 +70,7 @@ const icons = {
   'cloud-upload': CloudUpload,
   compass: Compass,
   ellipsis: Ellipsis,
+  'file-check': FileCheck,
   'folder-open': FolderOpen,
   folders: Folders,
   house: House,
@@ -77,6 +84,7 @@ const icons = {
   play: Play,
   plus: Plus,
   'refresh-cw': RefreshCw,
+  reply: Reply,
   'rotate-ccw': RotateCcw,
   search: Search,
   'square-check-big': SquareCheckBig,
