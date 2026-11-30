@@ -29,6 +29,7 @@ export async function saveCapture(
   temporaryPath: string,
   project: CaptureProject,
   capturedAt: Date,
+  tagIds: string[] = [],
 ): Promise<string> {
   const id = Crypto.randomUUID();
   const filename = `IMG_${capturedAt
@@ -51,6 +52,7 @@ export async function saveCapture(
     contentType: 'image/jpeg',
     capturedAt,
     location,
+    tagIds,
   });
 
   void runUploadQueue();
@@ -67,6 +69,7 @@ type QueuedPhoto = {
   contentType: string;
   capturedAt: Date;
   location: Location.LocationObject | null;
+  tagIds?: string[];
 };
 
 /** Put a photo that is already in the app's storage on the upload queue. */
@@ -90,6 +93,7 @@ async function queueCapture(photo: QueuedPhoto): Promise<void> {
     attempts: 0,
     next_attempt_at: 0,
     error: null,
+    tag_ids: photo.tagIds && photo.tagIds.length > 0 ? JSON.stringify(photo.tagIds) : null,
   });
 }
 

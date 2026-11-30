@@ -67,6 +67,14 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     `);
   }
 
+  // Photos taken with camera tags on remember them (a JSON list of tag ids) until they upload.
+  if ((version?.user_version ?? 0) < 3) {
+    await db.execAsync(`
+      ALTER TABLE captures ADD COLUMN tag_ids TEXT;
+      PRAGMA user_version = 3;
+    `);
+  }
+
   return db;
 }
 

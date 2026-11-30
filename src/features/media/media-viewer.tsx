@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { TopBarButton } from '@/components/shell/top-bar';
+import { ChipWrap, TagChip } from '@/features/tags/tag-chips';
 import { colors, spacing } from '@/theme/tokens';
 
 import type { MediaItem } from './project-media';
@@ -12,13 +13,17 @@ type MediaViewerProps = {
   /** The photo or video to show; null keeps the viewer closed. */
   item: MediaItem | null;
   onClose: () => void;
+  /** Opens the Tag sheet for this photo. */
+  onAddTag?: (item: MediaItem) => void;
+  /** Shows every photo with this tag. */
+  onShowTag?: (tagId: string) => void;
 };
 
 /**
  * One photo, full screen, over both bars. A video shows its still frame for
  * now: the phone does not play videos yet.
  */
-export function MediaViewer({ item, onClose }: MediaViewerProps) {
+export function MediaViewer({ item, onClose, onAddTag, onShowTag }: MediaViewerProps) {
   const insets = useSafeAreaInsets();
   const source = item?.preview_url ?? item?.thumbnail_url;
   const details = item
@@ -59,6 +64,18 @@ export function MediaViewer({ item, onClose }: MediaViewerProps) {
             <AppText variant="caption" style={styles.captionText}>
               {details}
             </AppText>
+          ) : null}
+          {item && (onAddTag || (item.tags?.length ?? 0) > 0) ? (
+            <ChipWrap>
+              {(item.tags ?? []).map((tag) => (
+                <TagChip
+                  key={tag.public_id}
+                  label={tag.name}
+                  onPress={onShowTag && !tag.archived ? () => onShowTag(tag.public_id) : undefined}
+                />
+              ))}
+              {onAddTag ? <TagChip label="Tag" state="add" onPress={() => onAddTag(item)} /> : null}
+            </ChipWrap>
           ) : null}
         </View>
       </View>

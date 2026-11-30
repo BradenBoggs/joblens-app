@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { ToastProvider } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
 import { registerCollectionChanges } from '@/features/collections/collection-changes';
+import { registerTagChanges } from '@/features/tags/tag-changes';
 import { ConnectionProvider } from '@/features/connection/connection-provider';
 import { registerProjectChanges } from '@/features/projects/project-changes';
 import { registerBackgroundUploads } from '@/features/uploads/background-upload-task';
@@ -24,6 +25,7 @@ void SplashScreen.preventAutoHideAsync();
 // Each feature tells the change queue what to do with its own kind of change.
 registerProjectChanges();
 registerCollectionChanges();
+registerTagChanges();
 
 const theme = {
   ...DefaultTheme,
@@ -98,6 +100,9 @@ function AppNavigator() {
         <Stack.Screen name="projects/[projectId]/collections/[collectionId]" />
         <Stack.Screen name="projects/[projectId]/collections/new" options={sheetOptions} />
         <Stack.Screen name="projects/[projectId]/collections/add" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/camera-tags" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/tags/index" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/tags/apply" options={sheetOptions} />
         <Stack.Screen
           name="projects/[projectId]/camera"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
