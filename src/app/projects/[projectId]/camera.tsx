@@ -1,19 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
 import { NavigationButton } from '@/components/navigation-button';
 import { Screen } from '@/components/screen';
 import { CameraScreen } from '@/features/capture/camera-screen';
-import { cachedProject, type Project } from '@/features/projects/project-cache';
+import { useProject } from '@/features/projects/use-project';
 
 export default function ProjectCameraRoute() {
   const { projectId } = useLocalSearchParams<{ projectId: string }>();
-  const [project, setProject] = useState<Project | null | undefined>(undefined);
-
-  useEffect(() => {
-    void cachedProject(projectId).then(setProject);
-  }, [projectId]);
+  const { project } = useProject(projectId);
 
   if (project === undefined) return null;
 

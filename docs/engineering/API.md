@@ -39,6 +39,6 @@ Installed builds keep running old code. The server keeps `/api/v1` additive, and
 
 ## Tests
 
-- When a change adds real logic (upload queue steps, response mapping, error handling), add focused tests with `jest-expo`, Expo's documented Jest preset (`npx expo install jest-expo jest @types/jest --dev` with the first test).
+- When a change adds real logic (upload queue steps, response mapping, error handling), add focused tests with `jest-expo`, Expo's documented Jest preset (installed; run `npm test`, or `npm test -- <folder>` for the tests you touched).
 - Run `npm run check` and the tests you touched. GitHub Actions is not relied on because of cost; list what you ran in the PR.
 - List the device checks still needed (camera, offline capture, background upload, sign-out) in the PR rather than marking them done.

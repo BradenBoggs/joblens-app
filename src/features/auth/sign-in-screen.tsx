@@ -1,15 +1,6 @@
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { PageHeading } from '@/components/screen';
@@ -52,113 +43,108 @@ export function SignInScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <AppShell>
-        <Image
-          source={require('@/assets/brand/icon.png')}
-          style={styles.mark}
-          accessibilityIgnoresInvertColors
-        />
-        <PageHeading
-          title="Sign in to JobLens"
-          description="Use the email and password for your JobLens account."
-        />
-        {!isApiConfigured() && (
-          <AppText variant="caption" muted>
-            This build has no server address. Set EXPO_PUBLIC_API_URL and rebuild.
-          </AppText>
-        )}
-        <View style={styles.form}>
-          <Field label="Email">
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@company.com"
-              placeholderTextColor={colors.placeholder}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              keyboardType="email-address"
-              textContentType="username"
-              style={styles.input}
-            />
-          </Field>
-          <Field label="Password">
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="current-password"
-              textContentType="password"
-              style={styles.input}
-            />
-          </Field>
-          <View style={styles.links}>
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={() => setShowPassword((shown) => !shown)}
-            >
-              <AppText variant="label" style={styles.link}>
-                {showPassword ? 'Hide password' : 'Show password'}
-              </AppText>
-            </Pressable>
-            {forgotPasswordUrl && (
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={12}
-                onPress={() => void Linking.openURL(forgotPasswordUrl)}
-              >
-                <AppText variant="label" style={styles.link}>
-                  Forgot password?
-                </AppText>
-              </Pressable>
-            )}
-          </View>
-          {needsCode && (
-            <Field label="Authentication code">
-              <TextInput
-                value={code}
-                onChangeText={setCode}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                style={styles.input}
-              />
-            </Field>
-          )}
-          {error && (
-            <AppText variant="label" style={styles.error} accessibilityLiveRegion="polite">
-              {error}
-            </AppText>
-          )}
+    <AppShell>
+      <Image
+        source={require('@/assets/brand/icon.png')}
+        style={styles.mark}
+        accessibilityIgnoresInvertColors
+      />
+      <PageHeading
+        title="Sign in to JobLens"
+        description="Use the email and password for your JobLens account."
+      />
+      {!isApiConfigured() && (
+        <AppText variant="caption" muted>
+          This build has no server address. Set EXPO_PUBLIC_API_URL and rebuild.
+        </AppText>
+      )}
+      <View style={styles.form}>
+        <Field label="Email">
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@company.com"
+            placeholderTextColor={colors.placeholder}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="username"
+            style={styles.input}
+          />
+        </Field>
+        <Field label="Password">
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            textContentType="password"
+            style={styles.input}
+          />
+        </Field>
+        <View style={styles.links}>
           <Pressable
             accessibilityRole="button"
-            disabled={busy || !email || !password}
-            onPress={() => void submit()}
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-              (busy || !email || !password) && styles.buttonDisabled,
-            ]}
+            hitSlop={12}
+            onPress={() => setShowPassword((shown) => !shown)}
           >
-            {busy ? (
-              <ActivityIndicator color={colors.text} />
-            ) : (
-              <AppText variant="label">Sign in</AppText>
-            )}
+            <AppText variant="label" style={styles.link}>
+              {showPassword ? 'Hide password' : 'Show password'}
+            </AppText>
           </Pressable>
+          {forgotPasswordUrl && (
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={12}
+              onPress={() => void Linking.openURL(forgotPasswordUrl)}
+            >
+              <AppText variant="label" style={styles.link}>
+                Forgot password?
+              </AppText>
+            </Pressable>
+          )}
         </View>
-        <AppText variant="caption" muted style={styles.footer}>
-          Works offline after your first sign-in.
-        </AppText>
-      </AppShell>
-    </KeyboardAvoidingView>
+        {needsCode && (
+          <Field label="Authentication code">
+            <TextInput
+              value={code}
+              onChangeText={setCode}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              style={styles.input}
+            />
+          </Field>
+        )}
+        {error && (
+          <AppText variant="label" style={styles.error} accessibilityLiveRegion="polite">
+            {error}
+          </AppText>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy || !email || !password}
+          onPress={() => void submit()}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.buttonPressed,
+            (busy || !email || !password) && styles.buttonDisabled,
+          ]}
+        >
+          {busy ? (
+            <ActivityIndicator color={colors.text} />
+          ) : (
+            <AppText variant="label">Sign in</AppText>
+          )}
+        </Pressable>
+      </View>
+      <AppText variant="caption" muted style={styles.footer}>
+        Works offline after your first sign-in.
+      </AppText>
+    </AppShell>
   );
 }
 
@@ -172,7 +158,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   mark: {
     width: shell.brandMark + spacing.lg,
     height: shell.brandMark + spacing.lg,

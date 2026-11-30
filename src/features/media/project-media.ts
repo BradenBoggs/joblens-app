@@ -17,8 +17,3 @@ export type MediaPage = { data: MediaItem[]; next_page: number | null };
 export function downloadMediaPage(projectId: string, page = 1): Promise<MediaPage> {
   return apiRequest<MediaPage>(`/projects/${encodeURIComponent(projectId)}/media?page=${page}`);
 }
-
-/** The newest page, the one kept on the phone for offline use. */
-export function downloadNewestMedia(projectId: string): Promise<MediaPage> {
-  return downloadMediaPage(projectId);
-}

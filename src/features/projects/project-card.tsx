@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { isLocalId } from '@/features/sync/change-plan';
 import { colors, layout, spacing } from '@/theme/tokens';
 
-import type { Project } from './project-cache';
+import type { Project } from './projects';
 
 type ProjectCardProps = {
   project: Project;
@@ -80,7 +81,14 @@ export function ProjectCard({
             {project.address}
           </AppText>
         ) : null}
-        {waitingToUpload > 0 ? (
+        {isLocalId(project.public_id) ? (
+          <View style={styles.meta}>
+            <Ionicons name="cloud-upload-outline" size={14} color={colors.brandText} />
+            <AppText variant="micro" style={styles.waiting}>
+              Waiting to sync
+            </AppText>
+          </View>
+        ) : waitingToUpload > 0 ? (
           <View style={styles.meta}>
             <Ionicons name="cloud-upload-outline" size={14} color={colors.brandText} />
             <AppText variant="micro" style={styles.waiting}>

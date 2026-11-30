@@ -1,88 +1,72 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
-import { useAuth } from '@/features/auth/auth-provider';
-import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/captures';
-import { ApiError } from '@/lib/api';
+import { isLocalId } from '@/features/sync/change-plan';
+import { runChanges, usePendingChanges } from '@/features/sync/changes';
+import { capturesQuery, notUploaded } from '@/features/uploads/captures';
+import { hasSettled, refreshNotice, useManualRefresh } from '@/lib/query-state';
 
-import {
-  cachedProject,
-  cachedProjectDetails,
-  type Project,
-  type ProjectDetails,
-  refreshProjectDetails,
-} from './project-cache';
-import { refreshNotice } from './use-projects';
+import { withPendingDetails, withPendingProjects } from './pending-projects';
+import { projectDetailsQuery, projectsQuery } from './projects';
 
 /**
  * One project for its page. It shows the saved details (or the list row) at
- * once, then downloads fresh details when there is signal.
+ * once, then downloads fresh details when there is signal. Changes made on this
+ * phone show before JobLens has them.
  *
  * `project` is `undefined` while the phone is reading its saved copy and `null`
- * when the project isn't in the phone's project list.
+ * when the project isn't on this phone.
  * `details` is null until details have been downloaded at least once.
  */
 export function useProject(publicId: string) {
-  const { signOut } = useAuth();
-  const [project, setProject] = useState<Project | null | undefined>(undefined);
-  const [details, setDetails] = useState<ProjectDetails | null>(null);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [pendingUploads, setPendingUploads] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const waiting = isLocalId(publicId);
+  // Made on this phone: JobLens doesn't have it yet, so there is nothing to download.
+  const query = useQuery({ ...projectDetailsQuery(publicId), enabled: !waiting });
+  const list = useQuery(projectsQuery);
+  const changes = usePendingChanges();
+  const { data: captures } = useQuery(capturesQuery);
+  const { refetch } = query;
+  const { refreshing, refresh } = useManualRefresh(async () => {
+    if (waiting) return;
+    // Edits made on this phone go first, so the download includes them.
+    await runChanges();
+    await refetch();
+  });
 
-  const refresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      const fresh = await refreshProjectDetails(publicId);
-      if (fresh) {
-        setProject(fresh);
-        setDetails(fresh);
-        setSavedAt(new Date());
-        setNotice(null);
-      } else {
-        // The server has no details for it. Keep it open from the list row if it is still listed.
-        setProject(await cachedProject(publicId));
-        setDetails(null);
-        setSavedAt(null);
-        setNotice("This project's details couldn't be loaded from JobLens.");
-      }
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        await signOut();
+  const details = useMemo(
+    () => (changes ? withPendingDetails(publicId, query.data ?? null, changes) : null),
+    [changes, publicId, query.data],
+  );
+  const listed = useMemo(
+    () =>
+      changes
+        ? (withPendingProjects(list.data ?? [], changes).find(
+            (project) => project.public_id === publicId,
+          ) ?? null)
+        : null,
+    [changes, list.data, publicId],
+  );
 
-        return;
-      }
-      setNotice(refreshNotice(error, (await cachedProjectDetails(publicId))?.refreshedAt ?? null));
-    } finally {
-      setRefreshing(false);
-    }
-  }, [publicId, signOut]);
+  const reading =
+    changes === undefined ||
+    (list.data === undefined && !hasSettled(list)) ||
+    (!waiting && query.data === undefined && !hasSettled(query));
+  const project = details ?? listed ?? (reading ? undefined : null);
 
-  useEffect(() => {
-    let cancelled = false;
+  const notice = waiting
+    ? details
+      ? 'Waiting to sync. This project is created on JobLens once the phone has signal.'
+      : null
+    : query.data === null
+      ? "This project's details couldn't be loaded from JobLens."
+      : refreshNotice(query);
 
-    void (async () => {
-      const saved = await cachedProjectDetails(publicId);
-      const listed = saved ? null : await cachedProject(publicId);
-      if (cancelled) return;
-      setProject(saved?.project ?? listed);
-      setDetails(saved?.project ?? null);
-      setSavedAt(saved?.refreshedAt ?? null);
-      await refresh();
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [publicId, refresh]);
-
-  useEffect(() => {
-    const load = () =>
-      void pendingCountsByProject().then((counts) => setPendingUploads(counts[publicId] ?? 0));
-    load();
-
-    return subscribeToCaptures(load);
-  }, [publicId]);
-
-  return { project, details, savedAt, pendingUploads, refreshing, notice, refresh };
+  return {
+    project,
+    details,
+    pendingUploads: notUploaded(captures, publicId).length,
+    refreshing,
+    notice,
+    refresh,
+  };
 }

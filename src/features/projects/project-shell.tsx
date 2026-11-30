@@ -1,11 +1,12 @@
-import { useRouter } from 'expo-router';
-import type { PropsWithChildren, ReactNode } from 'react';
+import { usePathname, useRouter } from 'expo-router';
+import { type PropsWithChildren, type ReactNode, useEffect } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
 import { NavigationButton } from '@/components/navigation-button';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
-import { ProjectTabBar } from '@/features/navigation/project-tab-bar';
+import { projectSectionAt, ProjectTabBar } from '@/features/navigation/project-tab-bar';
+import { useCreatedId } from '@/features/sync/changes';
 
 import { useCurrentProject } from './project-context';
 
@@ -16,6 +17,11 @@ type ProjectShellProps = PropsWithChildren<{
   skeleton: ReactNode;
   /** Set to false when the section scrolls itself, such as a list. */
   scroll?: boolean;
+  /** Up to two TopBarButtons for this section, such as Select on Media. */
+  actions?: ReactNode;
+  /** Replaces the top bar and project bar while the section is in a mode of its own (selecting photos). */
+  topBar?: ReactNode;
+  bottomBar?: ReactNode;
 }>;
 
 /**
@@ -23,11 +29,30 @@ type ProjectShellProps = PropsWithChildren<{
  * button on top, the project bar below. It also covers the two states every
  * section shares: still loading, and a project that is no longer on the phone.
  */
-export function ProjectShell({ section, skeleton, scroll, children }: ProjectShellProps) {
+export function ProjectShell({
+  section,
+  skeleton,
+  scroll,
+  actions,
+  topBar,
+  bottomBar,
+  children,
+}: ProjectShellProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { project, projectId } = useCurrentProject();
   // Back leaves the project, whichever section is open.
   const leave = () => (router.canDismiss() ? router.dismiss() : router.replace('/projects'));
+
+  // A project made on this phone moves to its real address once JobLens has created it.
+  const createdId = useCreatedId(projectId);
+  useEffect(() => {
+    if (!createdId || createdId === projectId) return;
+    router.replace({
+      pathname: projectSectionAt(pathname, projectId),
+      params: { projectId: createdId },
+    });
+  }, [createdId, pathname, projectId, router]);
 
   if (project === undefined) {
     return (
@@ -55,8 +80,12 @@ export function ProjectShell({ section, skeleton, scroll, children }: ProjectShe
 
   return (
     <AppShell
-      topBar={<PageTopBar title={project.name} subtitle={section} onBack={leave} />}
-      bottomBar={<ProjectTabBar projectId={projectId} />}
+      topBar={
+        topBar ?? (
+          <PageTopBar title={project.name} subtitle={section} onBack={leave} actions={actions} />
+        )
+      }
+      bottomBar={bottomBar ?? <ProjectTabBar projectId={projectId} />}
       scroll={scroll}
     >
       {children}

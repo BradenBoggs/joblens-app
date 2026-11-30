@@ -37,7 +37,7 @@ Every screen is built on `AppShell` (`src/components/shell/`). It has three slot
 - Main tabs get their bars from `MainTabShell` in the route file. Any other page renders `AppShell` itself and passes its own bars.
 - Build a new bar from the parts, not from scratch: `TopBar` has `left`, `center`, `right` and `below` slots; `BottomBar` takes `BottomBarItem`s or any other controls.
 - The bottom bar has no divider line and no orange on its tabs. The current tab is shown by a filled icon and darker, bolder text.
-- The camera is the only orange in a bottom bar: `BottomBarAction`, a raised round button between the tabs. It is the one round button in the app. It appears only in project and collection bars, where a photo has somewhere to go. The main tab bar never has it.
+- The camera is the only orange in a bottom bar: `BottomBarAction`, a raised round button between the tabs (the shared `ActionButton`, which the camera screen also uses to take the photo). It is the one round button in the app. It appears only in project and collection bars, where a photo has somewhere to go. The main tab bar never has it.
 - Top bar buttons are bare 24-point icons with a 48-point touch area. They have no background shape; a soft grey rounded square shows only while pressed.
 - The centred title is one line and shortens with an ellipsis. Put longer context in the page content.
 - The bars own the safe areas at their edge. Screens inside the shell do not add status bar or home indicator padding.
@@ -53,12 +53,14 @@ There are two levels, and each has one bottom bar. The bar changes only when you
   - **Home:** recent updates from permitted projects, then recent projects. It is not a business metrics dashboard.
   - **Projects:** find and open permitted projects; project workflows belong within that context.
   - **Account:** identity and access support, the last main tab. Keep billing, team administration, and organization configuration in the desktop app.
-- **Project level:** Media, Checklists, the camera button, Chat and More (`ProjectTabBar`). Every section is built on `ProjectShell`: the project's name with the section under it and a back button that leaves the project, and the project bar below. A project opens on Media, a grid of its photos with the ones still on this phone first; a photo opens full screen over both bars. Checklists are read-only for now. Chat says plainly that it isn't in the app yet. More holds the counts and the project's details; Collections and Requests show a count without a link until the app can open them. On plans without chat, Collections will take the Chat place.
+- **Project level:** Media, Checklists, the camera button, Chat and More (`ProjectTabBar`). Every section is built on `ProjectShell`: the project's name with the section under it and a back button that leaves the project, and the project bar below. A project opens on Media: its collections in a row, then a grid of its photos with the ones still on this phone first; a photo opens full screen over both bars. Selecting photos swaps the top bar for "N selected" and the project bar for one Add to collection button (`ProjectShell` `topBar` and `bottomBar`). Collections and one collection open as pages with a back button. Checklists are read-only for now. Chat says plainly that it isn't in the app yet. More holds the counts, the project's details, Edit details and Close project; Requests shows a count without a link until the app can open them. On plans without chat, Collections will take the Chat place.
 - **Full-screen tasks** (camera, photo viewer) hide both bars.
 
 Things that belong to the whole app stay in the same place at both levels. The notification bell will sit at the top right of every page once the app has a notifications feed; chat belongs to one project, so it lives in the project's bottom bar.
 
 Projects are listed as `ProjectCard`s, in the style of the web app's phone-width project card: preview square, name with an Open or Closed tag, address, and when it last changed. The preview square shows the project's newest photo (the web card's rule) and the meta line its photo count; offline or when the photo's address has expired it falls back to the placeholder icon.
+
+The offline bar (`ConnectionBar`, Figma "App/Connection bar") sits under the top bar of every page and opens Photo uploads. Short confirmations use one toast (`useToast`, Figma "App/Toast"), never a dialog.
 
 Uploading is a status, not a place, so it has no tab. `UploadNotice` shows how many photos are still on the phone, on Home when any are waiting and always on Account, and opens the Photo uploads page.
 
@@ -71,5 +73,9 @@ Every screen that loads content has a skeleton loading state, built from `Skelet
 The foundation is unconnected. Explain that limitation plainly, without presenting fabricated projects or an empty state that implies a successful server response. Do not place active-looking controls on screens when they have no meaningful action.
 
 Connected features should distinguish loading, a confirmed empty result, a failed request, and missing permission. Preserve useful context after errors and provide recovery when it exists. Confirm consequential actions through the interaction appropriate to that action; do not add confirmation dialogs to routine navigation.
+
+The keyboard never covers what you are typing. This is handled once, with `react-native-keyboard-controller` (the library Expo's keyboard guide recommends): `KeyboardProvider` wraps the app, `AppShell` scrolls the focused field above the keyboard on every page. Never handle the keyboard on a single screen; put a form in `AppShell` or a sheet.
+
+Sheets are native form sheets: a route with the `sheetOptions` in `src/app/_layout.tsx` (`presentation: 'formSheet'`) and `SheetContent` inside. iOS and Android animate them, dim the page behind and keep them above the keyboard. Don't build sheets from `Modal`.
 
 Accessibility labels should describe icon-only controls. Keep reading order sensible and test larger text alongside normal text. Request device permissions when a user begins the relevant capture or library action, with an explanation tied to that task.

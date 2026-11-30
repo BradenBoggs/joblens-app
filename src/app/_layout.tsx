@@ -1,19 +1,31 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { ToastProvider } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { registerCollectionChanges } from '@/features/collections/collection-changes';
+import { ConnectionProvider } from '@/features/connection/connection-provider';
+import { registerProjectChanges } from '@/features/projects/project-changes';
 import { registerBackgroundUploads } from '@/features/uploads/background-upload-task';
 import { useUploadQueue } from '@/features/uploads/use-upload-queue';
+import { connectQueryToDevice, queryClient } from '@/lib/query-client';
+import { persistOptions } from '@/lib/query-persister';
 import { colors } from '@/theme/tokens';
 
 export { ErrorBoundary } from 'expo-router';
 
 void SplashScreen.preventAutoHideAsync();
+
+// Each feature tells the change queue what to do with its own kind of change.
+registerProjectChanges();
+registerCollectionChanges();
 
 const theme = {
   ...DefaultTheme,
@@ -40,17 +52,35 @@ export default function RootLayout() {
     if (fontError) throw fontError;
   }, [fontError]);
 
+  useEffect(() => connectQueryToDevice(), []);
+
   if (!fontsLoaded) return null;
 
   return (
-    <ThemeProvider value={theme}>
-      <StatusBar style="dark" />
-      <AuthProvider>
-        <AppNavigator />
-      </AuthProvider>
-    </ThemeProvider>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+      <KeyboardProvider>
+        <ThemeProvider value={theme}>
+          <StatusBar style="dark" />
+          <AuthProvider>
+            <ConnectionProvider>
+              <ToastProvider>
+                <AppNavigator />
+              </ToastProvider>
+            </ConnectionProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </KeyboardProvider>
+    </PersistQueryClientProvider>
   );
 }
+
+/** Native form sheets: the platform animates them and keeps them above the keyboard. */
+const sheetOptions = {
+  presentation: 'formSheet',
+  sheetAllowedDetents: 'fitToContents',
+  sheetGrabberVisible: true,
+  sheetCornerRadius: 16,
+} as const;
 
 function AppNavigator() {
   const { status } = useAuth();
@@ -73,7 +103,13 @@ function AppNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="uploads" />
+        <Stack.Screen name="projects/new" />
         <Stack.Screen name="projects/[projectId]/(sections)" />
+        <Stack.Screen name="projects/[projectId]/edit" />
+        <Stack.Screen name="projects/[projectId]/collections/index" />
+        <Stack.Screen name="projects/[projectId]/collections/[collectionId]" />
+        <Stack.Screen name="projects/[projectId]/collections/new" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/collections/add" options={sheetOptions} />
         <Stack.Screen
           name="projects/[projectId]/camera"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}

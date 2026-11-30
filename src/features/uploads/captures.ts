@@ -1,4 +1,7 @@
+import { queryOptions } from '@tanstack/react-query';
+
 import { getDatabase } from '@/lib/database';
+import { queryClient } from '@/lib/query-client';
 
 export type CaptureState = 'waiting' | 'uploading' | 'checking' | 'done' | 'rejected';
 
@@ -36,6 +39,26 @@ export function subscribeToCaptures(listener: Listener): () => void {
 
 export function notifyCapturesChanged(): void {
   listeners.forEach((listener) => listener());
+  void queryClient.invalidateQueries({ queryKey: capturesQuery.queryKey });
+}
+
+/**
+ * The photos on this phone, for data hooks. Read from the phone's own database, so
+ * it works offline and is not saved a second time by the query persister.
+ */
+export const capturesQuery = queryOptions({
+  queryKey: ['captures'] as const,
+  queryFn: () => listCaptures(),
+  networkMode: 'always',
+  staleTime: Infinity,
+  meta: { persist: false },
+});
+
+/** Photos of one project that JobLens has not accepted yet. */
+export function notUploaded(captures: Capture[] | undefined, projectId: string): Capture[] {
+  return (captures ?? []).filter(
+    (capture) => capture.project_public_id === projectId && capture.state !== 'done',
+  );
 }
 
 export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promise<void> {

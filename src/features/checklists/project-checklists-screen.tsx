@@ -7,10 +7,10 @@ import { EmptyState } from '@/components/empty-state';
 import { SkeletonCards } from '@/components/skeleton';
 import { useCurrentProject } from '@/features/projects/project-context';
 import { ProjectShell } from '@/features/projects/project-shell';
-import { useProjectSection } from '@/features/projects/use-project-section';
 import { colors, layout, spacing } from '@/theme/tokens';
 
-import { type Checklist, type ChecklistItem, downloadChecklists } from './project-checklists';
+import type { Checklist, ChecklistItem } from './project-checklists';
+import { useProjectChecklists } from './use-project-checklists';
 
 /**
  * A project's Checklists section: each checklist with its progress, opening
@@ -18,12 +18,7 @@ import { type Checklist, type ChecklistItem, downloadChecklists } from './projec
  */
 export function ProjectChecklistsScreen() {
   const { projectId } = useCurrentProject();
-  const {
-    data: checklists,
-    refreshing,
-    notice,
-    refresh,
-  } = useProjectSection(projectId, 'checklists', downloadChecklists);
+  const { checklists, refreshing, notice, refresh } = useProjectChecklists(projectId);
   const [open, setOpen] = useState<string | null>(null);
 
   return (

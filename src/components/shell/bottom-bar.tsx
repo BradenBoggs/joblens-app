@@ -89,7 +89,7 @@ export function BottomBarItem({
   );
 }
 
-type BottomBarActionProps = {
+type ActionButtonProps = {
   icon: IconName;
   /** Read aloud by screen readers; the button has no visible text. */
   label: string;
@@ -97,20 +97,30 @@ type BottomBarActionProps = {
 };
 
 /**
- * The raised orange button for a page's one main action, placed between the
+ * The round orange button for a page's one main action. The project bar uses it
+ * to open the camera, and the camera uses the same button to take the photo.
+ */
+export function ActionButton({ icon, label, onPress }: ActionButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+    >
+      <Ionicons name={icon} size={shell.actionIcon} color={colors.onBrand} />
+    </Pressable>
+  );
+}
+
+/**
+ * The ActionButton raised above a bottom bar, placed between the
  * BottomBarItems. Taking photos uses it, and only in project and collection bars.
  */
-export function BottomBarAction({ icon, label, onPress }: BottomBarActionProps) {
+export function BottomBarAction(props: ActionButtonProps) {
   return (
     <View style={styles.actionSlot}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={onPress}
-        style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
-      >
-        <Ionicons name={icon} size={shell.actionIcon} color={colors.onBrand} />
-      </Pressable>
+      <ActionButton {...props} />
     </View>
   );
 }
@@ -150,12 +160,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   badgeText: { color: colors.onBrand, fontWeight: '600' },
-  actionSlot: { flex: 1, alignItems: 'center' },
-  // Sits above the bar's top edge; the white border separates it from content behind.
+  // Lifts the button above the bar's top edge.
+  actionSlot: { flex: 1, alignItems: 'center', marginTop: -shell.actionLift },
+  // The white border separates it from content behind.
   action: {
     width: shell.actionButton,
     height: shell.actionButton,
-    marginTop: -shell.actionLift,
     borderRadius: shell.actionRadius,
     borderWidth: 4,
     borderColor: colors.background,

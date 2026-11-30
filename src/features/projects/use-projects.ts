@@ -1,67 +1,49 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
-import { useAuth } from '@/features/auth/auth-provider';
-import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/captures';
-import { ApiError } from '@/lib/api';
+import { runChanges, usePendingChanges } from '@/features/sync/changes';
+import { capturesQuery } from '@/features/uploads/captures';
+import { hasSettled, refreshNotice, useManualRefresh } from '@/lib/query-state';
 
-import {
-  cachedProjects,
-  type Project,
-  projectsRefreshedAt,
-  refreshProjects,
-} from './project-cache';
+import { withPendingProjects } from './pending-projects';
+import { type Project, projectsQuery } from './projects';
 
-/** The line shown above saved data when a refresh fails. */
-export function refreshNotice(error: unknown, savedAt: Date | null): string {
-  if (error instanceof ApiError && error.isOffline) {
-    return `Offline. Showing what was saved${savedAt ? ` ${savedAt.toLocaleString()}` : ''}.`;
-  }
-
-  return error instanceof Error ? error.message : 'This could not be refreshed.';
-}
+const none: Project[] = [];
 
 /**
- * The project list: the saved copy first, then a download when there is
- * signal. `projects` is null only until the saved copy has been read.
+ * The project list: the saved copy first, then a download when there is signal,
+ * with projects and edits made on this phone shown before JobLens has them.
+ * `projects` is null only while the saved copy is being read.
  */
 export function useProjects() {
-  const { signOut } = useAuth();
-  const [projects, setProjects] = useState<Project[] | null>(null);
-  const [pendingUploads, setPendingUploads] = useState<Record<string, number>>({});
-  const [refreshing, setRefreshing] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const query = useQuery(projectsQuery);
+  const changes = usePendingChanges();
+  const { data: captures } = useQuery(capturesQuery);
+  const { refetch } = query;
+  const { refreshing, refresh } = useManualRefresh(async () => {
+    // New projects and edits made on this phone go first, so the download includes them.
+    await runChanges();
+    await refetch();
+  });
 
-  const refresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      setProjects(await refreshProjects());
-      setNotice(null);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        await signOut();
+  // With nothing saved and no signal, the list still shows projects made on this phone.
+  const downloaded = query.data ?? (hasSettled(query) ? none : null);
+  const projects = useMemo(
+    () => (downloaded && changes ? withPendingProjects(downloaded, changes) : null),
+    [downloaded, changes],
+  );
 
-        return;
+  /** Photos not yet on JobLens, per project. */
+  const pendingUploads = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const capture of captures ?? []) {
+      if (capture.state !== 'done') {
+        counts[capture.project_public_id] = (counts[capture.project_public_id] ?? 0) + 1;
       }
-      setNotice(refreshNotice(error, await projectsRefreshedAt()));
-    } finally {
-      setRefreshing(false);
     }
-  }, [signOut]);
 
-  useEffect(() => {
-    void cachedProjects().then((saved) => {
-      setProjects(saved);
+    return counts;
+  }, [captures]);
 
-      return refresh();
-    });
-  }, [refresh]);
-
-  useEffect(() => {
-    const load = () => void pendingCountsByProject().then(setPendingUploads);
-    load();
-
-    return subscribeToCaptures(load);
-  }, []);
-
-  return { projects, pendingUploads, refreshing, notice, refresh };
+  return { projects, pendingUploads, refreshing, notice: refreshNotice(query), refresh };
 }

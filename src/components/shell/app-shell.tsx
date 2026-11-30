@@ -1,7 +1,9 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ConnectionBar } from '@/features/connection/connection-bar';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type AppShellProps = PropsWithChildren<{
@@ -17,7 +19,10 @@ type AppShellProps = PropsWithChildren<{
  * The frame every screen is built on: a top bar slot, the content, and a
  * bottom bar slot. Each page chooses what goes in the two bar slots, so the
  * bars can change or disappear from page to page. The bars own the safe areas
- * at their edge; the shell covers an edge whose slot is empty.
+ * at their edge; the shell covers an edge whose slot is empty. The offline bar
+ * sits under the top bar, so every page with one says when the phone is offline.
+ * Pages that scroll keep the focused field above the keyboard, on every page, so
+ * no screen handles the keyboard itself.
  */
 export function AppShell({ topBar, bottomBar, scroll = true, children }: AppShellProps) {
   const insets = useSafeAreaInsets();
@@ -27,9 +32,11 @@ export function AppShell({ topBar, bottomBar, scroll = true, children }: AppShel
   return (
     <View style={styles.shell}>
       {topBar}
+      {topBar ? <ConnectionBar /> : null}
       {scroll ? (
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.body}
+          bottomOffset={spacing.xl}
           contentContainerStyle={[
             styles.content,
             {
@@ -42,7 +49,7 @@ export function AppShell({ topBar, bottomBar, scroll = true, children }: AppShel
           keyboardShouldPersistTaps="handled"
         >
           {children}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : (
         <View
           style={[
