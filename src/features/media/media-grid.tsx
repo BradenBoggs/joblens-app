@@ -94,7 +94,7 @@ export function MediaSkeleton({ size }: { size: number }) {
       accessibilityLabel="Loading"
     >
       {Array.from({ length: 12 }, (_, index) => (
-        <Skeleton key={index} width={size} height={size} radius={0} />
+        <Skeleton key={index} width={size} height={size} radius={layout.radius} />
       ))}
     </View>
   );
@@ -104,16 +104,18 @@ export function MediaSkeleton({ size }: { size: number }) {
 export function MediaRowSkeleton({ size }: { size: number }) {
   return (
     <View style={styles.row}>
-      <Skeleton width={size} height={size} radius={0} />
-      <Skeleton width={size} height={size} radius={0} />
-      <Skeleton width={size} height={size} radius={0} />
+      <Skeleton width={size} height={size} radius={layout.radius} />
+      <Skeleton width={size} height={size} radius={layout.radius} />
+      <Skeleton width={size} height={size} radius={layout.radius} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: GRID_GAP },
+  // Rounded like the web's media tiles.
   tile: {
+    borderRadius: layout.radius,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',

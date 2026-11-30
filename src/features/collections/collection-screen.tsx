@@ -77,7 +77,7 @@ export function CollectionScreen({
           ListEmptyComponent={
             <View style={styles.notice}>
               <EmptyState
-                icon="folders"
+                icon="folder"
                 title={
                   waiting
                     ? 'Waiting to sync'

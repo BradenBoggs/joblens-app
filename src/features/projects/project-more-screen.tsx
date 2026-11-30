@@ -51,17 +51,17 @@ export function ProjectMoreScreen() {
         },
         {
           label: 'Checklists',
-          icon: 'square-check-big',
+          icon: 'clipboard-check',
           count: details.counts.checklists,
           href: { pathname: '/projects/[projectId]/checklists', params },
         },
         {
           label: 'Collections',
-          icon: 'folders',
+          icon: 'folder',
           count: details.counts.collections,
           href: { pathname: '/projects/[projectId]/collections', params },
         },
-        { label: 'Requests', icon: 'mail', count: details.counts.requests },
+        { label: 'Requests', icon: 'link-2', count: details.counts.requests },
       ]
     : [];
   const customer = details?.customer_contact;
@@ -167,7 +167,7 @@ export function ProjectMoreScreen() {
             <Detail label="Created by" value={details?.creator?.name} />
             {address ? (
               <View style={styles.actions}>
-                <ActionChip icon="navigation" label="Directions" onPress={directions} />
+                <ActionChip icon="map-pin" label="Directions" onPress={directions} />
               </View>
             ) : null}
           </View>
@@ -175,13 +175,13 @@ export function ProjectMoreScreen() {
             <View style={styles.buttons}>
               <Button
                 variant="secondary"
-                icon="square-pen"
+                icon="pencil"
                 label="Edit details"
                 onPress={() => router.push({ pathname: '/projects/[projectId]/edit', params })}
               />
               <Button
                 variant="secondary"
-                icon={closed ? 'rotate-ccw' : 'check-check'}
+                icon={closed ? 'archive-restore' : 'archive'}
                 label={closed ? 'Reopen project' : 'Close project'}
                 onPress={toggleStatus}
               />
@@ -209,7 +209,7 @@ export function ProjectMoreScreen() {
                         onPress={() => open(`tel:${dialable(customer.phone ?? '')}`, 'Phone')}
                       />
                       <ActionChip
-                        icon="message-circle-more"
+                        icon="message-square"
                         label="Text"
                         onPress={() => open(`sms:${dialable(customer.phone ?? '')}`, 'Messages')}
                       />
