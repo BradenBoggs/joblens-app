@@ -1,6 +1,7 @@
 import { Icon } from '@/components/icon';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { isLocalId } from '@/features/sync/change-plan';

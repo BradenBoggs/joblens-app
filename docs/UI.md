@@ -74,7 +74,9 @@ The foundation is unconnected. Explain that limitation plainly, without presenti
 
 Connected features should distinguish loading, a confirmed empty result, a failed request, and missing permission. Preserve useful context after errors and provide recovery when it exists. Confirm consequential actions through the interaction appropriate to that action; do not add confirmation dialogs to routine navigation.
 
-The keyboard never covers what you are typing. This is handled once, with `react-native-keyboard-controller` (the library Expo's keyboard guide recommends): `KeyboardProvider` wraps the app, `AppShell` scrolls the focused field above the keyboard on every page. Never handle the keyboard on a single screen; put a form in `AppShell` or a sheet.
+The keyboard never covers what you are typing. This is handled once, with `react-native-keyboard-controller` (the library Expo's keyboard guide recommends): `KeyboardProvider` wraps the app, `AppShell` scrolls the focused field above the keyboard on every page and shows the keyboard toolbar (`KeyboardToolbar`: Previous, Next, Done) over it. Never handle the keyboard on a single screen; put a form in `AppShell` or a sheet.
+
+Text fields are `TextField` (Figma "App/Input"): label, an optional "(optional)" note, the input, and its error in red under it. Forms check fields when you leave one and again on submit; a submit with a problem shows the message under that field and moves the cursor there. Toggles, pickers, sliders, menus and date or time choices are the phone's own controls from `@expo/ui`, so they look and behave like the rest of iOS and Android.
 
 Sheets are native form sheets: a route with the `sheetOptions` in `src/app/_layout.tsx` (`presentation: 'formSheet'`) and `SheetContent` inside. iOS and Android animate them, dim the page behind and keep them above the keyboard. Don't build sheets from `Modal`.
 

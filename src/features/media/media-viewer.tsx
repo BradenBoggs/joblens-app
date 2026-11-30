@@ -1,4 +1,5 @@
-import { Image, Modal, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -38,7 +39,7 @@ export function MediaViewer({ item, onClose }: MediaViewerProps) {
         {source ? (
           <Image
             source={{ uri: source }}
-            resizeMode="contain"
+            contentFit="contain"
             style={styles.image}
             accessibilityLabel={item?.kind === 'video' ? 'Video still frame' : 'Photo'}
           />

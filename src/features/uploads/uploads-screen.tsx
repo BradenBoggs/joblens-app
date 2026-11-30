@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { File } from 'expo-file-system';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
+import { listEdge, SmallGap } from '@/components/list-layout';
 import { PendingChangesList } from '@/features/sync/pending-changes-list';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -20,6 +22,7 @@ const stateLabels: Record<Capture['state'], string> = {
 
 export function UploadsScreen() {
   const [captures, setCaptures] = useState<Capture[] | null>(null);
+  const { width } = useWindowDimensions();
 
   const load = useCallback(() => void listCaptures().then(setCaptures), []);
 
@@ -52,11 +55,12 @@ export function UploadsScreen() {
   const waiting = (captures ?? []).filter((capture) => capture.state !== 'done').length;
 
   return (
-    <FlatList
+    <FlashList
       data={captures ?? []}
       keyExtractor={(capture) => capture.id}
       style={styles.list}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingHorizontal: listEdge(width) }]}
+      ItemSeparatorComponent={SmallGap}
       ListHeaderComponent={
         <View style={styles.header}>
           <AppText muted>
@@ -124,16 +128,8 @@ export function UploadsScreen() {
 
 const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: colors.background },
-  content: {
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.sm,
-    width: '100%',
-    maxWidth: layout.contentWidth,
-    alignSelf: 'center',
-  },
-  header: { gap: spacing.md, marginBottom: spacing.sm },
+  content: { paddingTop: spacing.lg, paddingBottom: spacing.xxl },
+  header: { gap: spacing.md, marginBottom: spacing.md },
   button: {
     minHeight: layout.touchTarget,
     borderRadius: layout.radius,
