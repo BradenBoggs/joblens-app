@@ -14,13 +14,16 @@ Don't recreate permission, plan or limit checks in the app. Send the request and
 
 Handle Laravel's standard errors the same way everywhere:
 
-| Status    | Meaning                               | App behavior                             |
-| --------- | ------------------------------------- | ---------------------------------------- |
-| 0         | No connection                         | Keep the work queued and retry later     |
-| 401       | Token revoked or expired              | Sign out on this device                  |
-| 403 / 404 | Not allowed, or not in this workspace | Show that it is unavailable; don't retry |
-| 422       | Validation failed                     | Show the field messages from `errors`    |
-| 429 / 5xx | Rate limited or server error          | Retry later with backoff                 |
+| Status    | Meaning                                       | App behavior                                                                                                                                                                              |
+| --------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | No connection                                 | Keep the work queued and retry later                                                                                                                                                      |
+| 401       | Token revoked or expired                      | Sign out on this device; keep unsent photos for the same account                                                                                                                          |
+| 403       | Not allowed, or access to the workspace ended | Ask `GET /me` again (`stillHasAccess()` in `lib/access.ts`). Access ended: show the access-ended screen and keep queued work waiting. Otherwise: show that it is unavailable; don't retry |
+| 404       | Not in this workspace, or deleted             | Show that it is unavailable or deleted; don't retry                                                                                                                                       |
+| 422       | Validation failed                             | Show the field messages from `errors`                                                                                                                                                     |
+| 429 / 5xx | Rate limited or server error                  | Retry later with backoff                                                                                                                                                                  |
+
+What the app does in each lost-access case (removed, plan paused, password changed, shared phone, deleted project) is the table in the server repo's [phone app doc](https://github.com/BradenBoggs/joblens/blob/app-api/docs/features/phone-app.md#when-access-ends).
 
 ## Tokens and configuration
 
