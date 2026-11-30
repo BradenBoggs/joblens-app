@@ -7,8 +7,10 @@ import {
   useState,
 } from 'react';
 
-import { ApiError, apiRequest } from '@/lib/api';
+import { apiRequest, setUnauthorizedHandler } from '@/lib/api';
 import { clearLocalData, getDatabase } from '@/lib/database';
+import { queryClient } from '@/lib/query-client';
+import { queryPersister } from '@/lib/query-persister';
 
 import { clearStoredToken, getStoredToken, storeToken } from './token-store';
 
@@ -56,14 +58,23 @@ export function AuthProvider({ children }: PropsWithChildren) {
         const current = await apiRequest<Member>('/me', { token });
         setMember(current);
         await saveMember(current);
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          await clearStoredToken();
-          setStatus('signed-out');
-        }
-        // Offline or a server error: keep working with the saved details.
+      } catch {
+        // Offline or a server error: keep working with the saved details. A 401 signs out below.
       }
     })();
+  }, []);
+
+  // The one place a 401 is handled: the API layer calls this when the server refuses the saved
+  // token. Downloaded data is forgotten; photos and changes not yet on JobLens stay on the phone.
+  useEffect(() => {
+    setUnauthorizedHandler(async () => {
+      await clearStoredToken();
+      await forgetDownloadedData();
+      setMember(null);
+      setStatus('signed-out');
+    });
+
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   const signIn = useCallback(async ({ email, password, code }: SignInInput) => {
@@ -87,6 +98,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     await clearStoredToken();
     await clearLocalData();
+    await forgetDownloadedData();
     setMember(null);
     setStatus('signed-out');
   }, []);
@@ -101,6 +113,11 @@ export function useAuth(): AuthState {
   }
 
   return context;
+}
+
+async function forgetDownloadedData(): Promise<void> {
+  queryClient.clear();
+  await queryPersister.removeClient();
 }
 
 async function savedMember(): Promise<Member | null> {

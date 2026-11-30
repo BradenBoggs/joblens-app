@@ -25,8 +25,8 @@ export function NewCollectionScreen({
   const photos = `${mediaIds.length} ${mediaIds.length === 1 ? 'photo' : 'photos'}`;
 
   const create = async (name: string) => {
-    const collection = await createCollection(projectId, name);
-    if (mediaIds.length > 0) await addToCollection(projectId, mediaIds, collection);
+    const public_id = await createCollection(projectId, name);
+    if (mediaIds.length > 0) await addToCollection(projectId, mediaIds, { public_id, name });
     router.back();
     toast({
       title: mediaIds.length > 0 ? `Added ${photos} to ${name}.` : `Collection ${name} created.`,

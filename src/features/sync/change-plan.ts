@@ -28,6 +28,8 @@ export type ChangePayloads = {
     idempotency_key: string;
     project: ProjectFields;
     customer: CustomerFields | null;
+    /** Shown on the project's page until JobLens has it. Never sent. */
+    creator_name?: string | null;
   };
   update_project: { project: ProjectFields };
   update_status: { status: 'opened' | 'closed' };

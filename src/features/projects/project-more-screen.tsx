@@ -41,21 +41,26 @@ export function ProjectMoreScreen() {
   const { project, projectId, details, pendingUploads, refreshing, notice, refresh } =
     useCurrentProject();
 
-  const base = `/projects/${projectId}`;
+  const params = { projectId };
   const rows: SectionRow[] = details
     ? [
-        { label: 'Media', icon: 'images-outline', count: details.counts.media, href: base as Href },
+        {
+          label: 'Media',
+          icon: 'images-outline',
+          count: details.counts.media,
+          href: { pathname: '/projects/[projectId]', params },
+        },
         {
           label: 'Checklists',
           icon: 'checkbox-outline',
           count: details.counts.checklists,
-          href: `${base}/checklists` as Href,
+          href: { pathname: '/projects/[projectId]/checklists', params },
         },
         {
           label: 'Collections',
           icon: 'albums-outline',
           count: details.counts.collections,
-          href: `${base}/collections` as Href,
+          href: { pathname: '/projects/[projectId]/collections', params },
         },
         { label: 'Requests', icon: 'mail-outline', count: details.counts.requests },
       ]
@@ -75,7 +80,7 @@ export function ProjectMoreScreen() {
   };
   const toggleStatus = () => {
     if (!details) return;
-    void changeProjectStatus(details, closed ? 'opened' : 'closed').then(() =>
+    void changeProjectStatus(projectId, closed ? 'opened' : 'closed').then(() =>
       toast({ title: closed ? 'Project reopened.' : 'Project closed.' }),
     );
   };
@@ -173,7 +178,7 @@ export function ProjectMoreScreen() {
                 variant="secondary"
                 icon="create-outline"
                 label="Edit details"
-                onPress={() => router.push(`${base}/edit` as Href)}
+                onPress={() => router.push({ pathname: '/projects/[projectId]/edit', params })}
               />
               <Button
                 variant="secondary"

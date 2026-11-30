@@ -1,13 +1,12 @@
-import { type Href, usePathname, useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { type PropsWithChildren, type ReactNode, useEffect } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
 import { NavigationButton } from '@/components/navigation-button';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
-import { ProjectTabBar } from '@/features/navigation/project-tab-bar';
-import { isLocalId } from '@/features/sync/change-plan';
-import { createdId, subscribeToChanges } from '@/features/sync/changes';
+import { projectSectionAt, ProjectTabBar } from '@/features/navigation/project-tab-bar';
+import { useCreatedId } from '@/features/sync/changes';
 
 import { useCurrentProject } from './project-context';
 
@@ -46,18 +45,14 @@ export function ProjectShell({
   const leave = () => (router.canDismiss() ? router.dismiss() : router.replace('/projects'));
 
   // A project made on this phone moves to its real address once JobLens has created it.
+  const createdId = useCreatedId(projectId);
   useEffect(() => {
-    if (!isLocalId(projectId)) return;
-    const follow = () =>
-      void createdId(projectId).then((publicId) => {
-        if (publicId && publicId !== projectId) {
-          router.replace(pathname.replace(projectId, publicId) as Href);
-        }
-      });
-    follow();
-
-    return subscribeToChanges(follow);
-  }, [pathname, projectId, router]);
+    if (!createdId || createdId === projectId) return;
+    router.replace({
+      pathname: projectSectionAt(pathname, projectId),
+      params: { projectId: createdId },
+    });
+  }, [createdId, pathname, projectId, router]);
 
   if (project === undefined) {
     return (

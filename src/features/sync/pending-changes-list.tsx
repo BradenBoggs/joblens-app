@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { cachedProjects } from '@/features/projects/project-cache';
+import { useProjects } from '@/features/projects/use-projects';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { describeChange, type PendingChange } from './change-plan';
-import { discardChange, listChanges, retryChange, subscribeToChanges } from './changes';
+import { discardChange, retryChange, usePendingChanges } from './changes';
 
 /**
  * Changes made on this phone (new projects, edits, collections) that JobLens
@@ -14,21 +13,11 @@ import { discardChange, listChanges, retryChange, subscribeToChanges } from './c
  * why, with Retry and Discard.
  */
 export function PendingChangesList() {
-  const [changes, setChanges] = useState<PendingChange[]>([]);
-  const [projectNames, setProjectNames] = useState<Map<string, string>>(new Map());
-
-  const load = useCallback(() => {
-    void listChanges().then(setChanges);
-    void cachedProjects().then((projects) =>
-      setProjectNames(new Map(projects.map((project) => [project.public_id, project.name]))),
-    );
-  }, []);
-
-  useEffect(() => {
-    load();
-
-    return subscribeToChanges(load);
-  }, [load]);
+  const changes = usePendingChanges() ?? [];
+  const { projects } = useProjects();
+  const projectNames = new Map(
+    (projects ?? []).map((project) => [project.public_id, project.name]),
+  );
 
   if (changes.length === 0) return null;
 

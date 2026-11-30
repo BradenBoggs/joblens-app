@@ -1,7 +1,7 @@
 import * as Network from 'expo-network';
 import { createContext, type PropsWithChildren, use, useEffect, useRef, useState } from 'react';
 
-import { changeCounts, subscribeToChanges } from '@/features/sync/changes';
+import { usePendingChanges } from '@/features/sync/changes';
 import { pendingCount, subscribeToCaptures } from '@/features/uploads/captures';
 import { lastRequestReachedServer, subscribeToRequestResults } from '@/lib/connection';
 
@@ -44,8 +44,9 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   const [requestOnline, setRequestOnline] = useState<boolean | null>(lastRequestReachedServer());
   const [offline, setOffline] = useState(false);
   const [waitingPhotos, setWaitingPhotos] = useState(0);
-  const [waitingChanges, setWaitingChanges] = useState(0);
-  const [failedChanges, setFailedChanges] = useState(0);
+  const changes = usePendingChanges() ?? [];
+  const failedChanges = changes.filter((change) => change.state === 'failed').length;
+  const waitingChanges = changes.length - failedChanges;
   const [afterReconnect, setAfterReconnect] = useState<'none' | 'syncing' | 'synced'>('none');
   const [failedAtReconnect, setFailedAtReconnect] = useState(0);
   const [nothingWaited, setNothingWaited] = useState(false);
@@ -69,21 +70,10 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
-    const load = () => {
-      void pendingCount().then(setWaitingPhotos);
-      void changeCounts().then((counts) => {
-        setWaitingChanges(counts.waiting);
-        setFailedChanges(counts.failed);
-      });
-    };
+    const load = () => void pendingCount().then(setWaitingPhotos);
     load();
-    const unsubscribeCaptures = subscribeToCaptures(load);
-    const unsubscribeChanges = subscribeToChanges(load);
 
-    return () => {
-      unsubscribeCaptures();
-      unsubscribeChanges();
-    };
+    return subscribeToCaptures(load);
   }, []);
 
   const waiting = waitingPhotos + waitingChanges;

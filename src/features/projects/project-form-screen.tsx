@@ -11,7 +11,7 @@ import { useAuth } from '@/features/auth/auth-provider';
 import type { CustomerFields, LocationFields, ProjectFields } from '@/features/sync/change-plan';
 import { colors, spacing } from '@/theme/tokens';
 
-import type { ProjectDetails } from './project-cache';
+import type { ProjectDetails } from './projects';
 import { createProject, updateProject } from './project-changes';
 
 type ProjectFormScreenProps = {
@@ -61,7 +61,7 @@ export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
     try {
       const fields = projectFields(draft, project?.location ?? null);
       if (editing) {
-        await updateProject(project, fields);
+        await updateProject(project.public_id, fields);
         router.back();
       } else {
         const phoneId = await createProject(

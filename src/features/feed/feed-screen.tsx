@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { NavigationButton } from '@/components/navigation-button';
 import { PageHeading } from '@/components/screen';
 import { SkeletonRows } from '@/components/skeleton';
-import { cachedProjects, type Project, refreshProjects } from '@/features/projects/project-cache';
+import { useProjects } from '@/features/projects/use-projects';
 import { UploadNotice } from '@/features/uploads/upload-notice';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -16,24 +16,21 @@ const recentProjectCount = 3;
 
 /**
  * Home: what needs attention, then the projects worked on most recently. It
- * reads the list saved on the phone, so it works with no signal, and downloads
- * the list the first time. Project
+ * reads the list saved on the phone, so it works with no signal. Project
  * updates join it when the app has an updates feed.
  */
 export function FeedScreen() {
   const router = useRouter();
-  const [projects, setProjects] = useState<Project[] | null>(null);
-
-  useEffect(() => {
-    const recent = (list: Project[]) =>
-      [...list]
-        .sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''))
-        .slice(0, recentProjectCount);
-
-    void cachedProjects()
-      .then((saved) => (saved.length > 0 ? saved : refreshProjects().catch(() => saved)))
-      .then((list) => setProjects(recent(list)));
-  }, []);
+  const { projects: all } = useProjects();
+  const projects = useMemo(
+    () =>
+      all
+        ? [...all]
+            .sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''))
+            .slice(0, recentProjectCount)
+        : null,
+    [all],
+  );
 
   return (
     <>
