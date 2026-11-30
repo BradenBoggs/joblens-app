@@ -41,6 +41,13 @@
       "expo-sqlite",
       "expo-background-task",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/brand/icon.png",
+          "color": "#FF6A21"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": false,
