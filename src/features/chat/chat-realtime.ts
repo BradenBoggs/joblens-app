@@ -81,18 +81,21 @@ export function useChatEvents(
     let stopped = false;
     let cleanup = () => {};
 
-    void connect(realtime).then((client) => {
-      if (!client || stopped) return;
-      const connection = client.connector.pusher.connection;
-      const onState = ({ current }: { current: string }) => setLive(current === 'connected');
-      connection.bind('state_change', onState);
-      setLive(connection.state === 'connected');
-      client.private(channelName).listen('.chat.message', onEvent);
-      cleanup = () => {
-        connection.unbind('state_change', onState);
-        client.leave(channelName);
-      };
-    });
+    void connect(realtime)
+      .then((client) => {
+        if (!client || stopped) return;
+        const connection = client.connector.pusher.connection;
+        const onState = ({ current }: { current: string }) => setLive(current === 'connected');
+        connection.bind('state_change', onState);
+        setLive(connection.state === 'connected');
+        client.private(channelName).listen('.chat.message', onEvent);
+        cleanup = () => {
+          connection.unbind('state_change', onState);
+          client.leave(channelName);
+        };
+      })
+      // Live updates are extra: if the socket can't start, the screen keeps polling.
+      .catch(() => setLive(false));
 
     return () => {
       stopped = true;
