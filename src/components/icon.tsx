@@ -1,5 +1,11 @@
 import {
+  AtSign,
+  Bell,
+  BellOff,
   Camera,
+  CheckCheck,
+  Inbox,
+  LifeBuoy,
   Check,
   Archive,
   ChevronDown,
@@ -50,7 +56,13 @@ import type { StyleProp, ViewStyle } from 'react-native';
  * `clipboard-check`, Chat is `messages-square`), and add it here before using it.
  */
 const icons = {
+  'at-sign': AtSign,
+  bell: Bell,
+  'bell-off': BellOff,
   camera: Camera,
+  'check-check': CheckCheck,
+  inbox: Inbox,
+  'life-buoy': LifeBuoy,
   check: Check,
   archive: Archive,
   'chevron-down': ChevronDown,

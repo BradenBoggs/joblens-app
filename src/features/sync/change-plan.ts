@@ -38,6 +38,10 @@ export type ChangePayloads = {
   create_tag: { local_id: string; name: string };
   /** Tag ids may be phone ids (`local-…`) of tags made on this phone. Names are only for the uploads page. */
   tag_media: { media: string[]; tags_add: string[]; tags_remove: string[]; tag_names: string[] };
+  /** `counts_as` is the filter chip whose unread count drops while the mark waits on the phone. */
+  read_notification: { notification_id: string; counts_as: 'mentions' | 'photos' | null };
+  /** Everything up to `cutoff` (the newest row the phone had downloaded) is read. */
+  read_all_notifications: { cutoff: number };
 };
 
 export type ChangeKind = keyof ChangePayloads;
@@ -116,6 +120,21 @@ export function requestFor(
         ...(payload.customer ? { contact: payload.customer } : {}),
       },
     };
+  }
+
+  // Read marks belong to the person, not to a project.
+  if (change.kind === 'read_notification') {
+    const payload = change.payload as ChangePayloads['read_notification'];
+
+    return {
+      path: `/notifications/${encodeURIComponent(payload.notification_id)}/read`,
+      method: 'PATCH',
+      body: { read: true },
+    };
+  }
+
+  if (change.kind === 'read_all_notifications') {
+    return { path: '/notifications/read-all', method: 'PATCH', body: change.payload };
   }
 
   if (projectId === null) return null;
@@ -235,6 +254,10 @@ export function describeChange(change: PendingChange, projectName: string | null
 
       return `Tag ${count} ${count === 1 ? 'photo' : 'photos'}${payload.tag_names.length > 0 ? ` ${payload.tag_names.join(', ')}` : ''}`;
     }
+    case 'read_notification':
+      return 'Mark a notification read';
+    case 'read_all_notifications':
+      return 'Mark all notifications read';
   }
 
   return 'Change';
