@@ -3,9 +3,9 @@ import { FlashList } from '@shopify/flash-list';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { MediumGap, useListEdge } from '@/components/list-layout';
-import { TopBarButton } from '@/components/shell/top-bar';
 import { SkeletonRows } from '@/components/skeleton';
 import { useCurrentProject } from '@/features/projects/project-context';
 import { ProjectShell } from '@/features/projects/project-shell';
@@ -30,18 +30,6 @@ export function ProjectCollectionsScreen() {
         </View>
       }
       scroll={false}
-      actions={
-        <TopBarButton
-          icon="plus"
-          label="New collection"
-          onPress={() =>
-            router.push({
-              pathname: '/projects/[projectId]/collections/new',
-              params: { projectId },
-            })
-          }
-        />
-      }
     >
       {collections === undefined ? (
         <View style={styles.padded}>
@@ -53,16 +41,29 @@ export function ProjectCollectionsScreen() {
           keyExtractor={(collection) => collection.public_id}
           contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
           ItemSeparatorComponent={MediumGap}
-          ListHeaderComponentStyle={notice ? styles.header : undefined}
+          ListHeaderComponentStyle={styles.header}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
           }
           ListHeaderComponent={
-            notice ? (
-              <AppText variant="caption" muted accessibilityLiveRegion="polite">
-                {notice}
-              </AppText>
-            ) : undefined
+            <View style={styles.headerContent}>
+              {notice ? (
+                <AppText variant="caption" muted accessibilityLiveRegion="polite">
+                  {notice}
+                </AppText>
+              ) : null}
+              <Button
+                label="New collection"
+                icon="plus"
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/projects/[projectId]/collections/new',
+                    params: { projectId },
+                  })
+                }
+              />
+            </View>
           }
           ListEmptyComponent={
             <EmptyState
@@ -96,4 +97,5 @@ const styles = StyleSheet.create({
   padded: { padding: spacing.gutter },
   content: { paddingVertical: spacing.gutter, flexGrow: 1 },
   header: { marginBottom: spacing.md },
+  headerContent: { gap: spacing.md },
 });
