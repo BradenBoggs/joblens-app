@@ -21,13 +21,20 @@ export function tagsKey(projectId: string) {
 
 type TagPage = { data: Tag[]; meta: { next_cursor: string | null } };
 
-/** Every active tag, by name, with this project's photo counts. The phone keeps them all for offline tagging. */
-export async function downloadTags(projectId: string): Promise<Tag[]> {
+/**
+ * Every active tag, by name, with this project's photo counts. The phone keeps them
+ * all for offline tagging. With a collection, only the tags used in it, counted inside it.
+ */
+export async function downloadTags(projectId: string, collectionId?: string): Promise<Tag[]> {
   const tags: Tag[] = [];
   let cursor: string | null = null;
 
   do {
-    const query: string = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    const params = [
+      collectionId ? `collection=${encodeURIComponent(collectionId)}` : null,
+      cursor ? `cursor=${encodeURIComponent(cursor)}` : null,
+    ].filter(Boolean);
+    const query: string = params.length > 0 ? `?${params.join('&')}` : '';
     const page: TagPage = await apiRequest<TagPage>(
       `/projects/${encodeURIComponent(projectId)}/tags${query}`,
     );

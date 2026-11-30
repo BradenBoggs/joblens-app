@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import * as Network from 'expo-network';
 
-import { createdId, runChanges } from '@/features/sync/changes';
+import { createdId, queueChange, runChanges } from '@/features/sync/changes';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
 
@@ -301,7 +301,29 @@ async function markAccepted(id: string): Promise<void> {
     }
   }
 
-  await updateCapture(id, { state: 'done', error: null });
+  await updateCapture(id, { state: 'done', error: null, tags_sent: null });
+  if (capture?.tags_sent && capture.media_public_id) {
+    await queueRetag(capture, capture.media_public_id);
+  }
+}
+
+/**
+ * Its tags were changed while it was uploading, after it was sent with others:
+ * now that JobLens has the photo, send the difference like any other tag change.
+ */
+async function queueRetag(capture: Capture, mediaId: string): Promise<void> {
+  const sent = JSON.parse(capture.tags_sent ?? '[]') as string[];
+  const wanted = JSON.parse(capture.tag_ids ?? '[]') as string[];
+  const tagsAdd = wanted.filter((id) => !sent.includes(id));
+  const tagsRemove = sent.filter((id) => !wanted.includes(id));
+  if (tagsAdd.length === 0 && tagsRemove.length === 0) return;
+
+  await queueChange('tag_media', capture.project_public_id, {
+    media: [mediaId],
+    tags_add: tagsAdd,
+    tags_remove: tagsRemove,
+    tag_names: [],
+  });
 }
 
 async function currentSessionKey(projectId: string): Promise<string> {

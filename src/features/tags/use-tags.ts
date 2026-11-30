@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { isLocalId } from '@/features/sync/change-plan';
 import { usePendingChanges } from '@/features/sync/changes';
 import { useProjectQuery } from '@/features/sync/use-project-query';
 
@@ -30,4 +31,17 @@ export function useTags(projectId: string) {
   }, [changes, data, projectId]);
 
   return { ...section, tags };
+}
+
+/** The tags used in one collection, with its counts, for the tag row inside it. */
+export function useCollectionTags(projectId: string, collectionId: string) {
+  const waiting = isLocalId(collectionId);
+  const section = useProjectQuery({
+    projectId,
+    section: ['tags', 'collection', collectionId],
+    download: (id) => (waiting ? Promise.resolve(noTags) : downloadTags(id, collectionId)),
+    whileWaiting: noTags,
+  });
+
+  return { ...section, tags: section.data };
 }

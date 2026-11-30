@@ -1,4 +1,4 @@
-import type { MediaPage } from '@/features/media/project-media';
+import type { MediaPage, TagFilter } from '@/features/media/project-media';
 import { projectKey } from '@/features/sync/use-project-query';
 import { apiRequest } from '@/lib/api';
 
@@ -46,8 +46,11 @@ export function downloadCollectionMediaPage(
   projectId: string,
   collectionId: string,
   page = 1,
+  filter?: TagFilter,
 ): Promise<MediaPage> {
+  const tags = (filter?.tagIds ?? []).map((id) => `&tags[]=${encodeURIComponent(id)}`).join('');
+
   return apiRequest<MediaPage>(
-    `/projects/${encodeURIComponent(projectId)}/media?collection=${encodeURIComponent(collectionId)}&page=${page}`,
+    `/projects/${encodeURIComponent(projectId)}/media?collection=${encodeURIComponent(collectionId)}&page=${page}${tags}`,
   );
 }

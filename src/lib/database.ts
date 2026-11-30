@@ -78,6 +78,8 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     await db.execAsync('ALTER TABLE captures ADD COLUMN chat_message_id TEXT');
   // Photos taken with camera tags on remember them (a JSON list of tag ids) until they upload.
   if (!has('tag_ids')) await db.execAsync('ALTER TABLE captures ADD COLUMN tag_ids TEXT');
+  // Tags changed after a photo started uploading: the ones it was sent with, to fix once accepted.
+  if (!has('tags_sent')) await db.execAsync('ALTER TABLE captures ADD COLUMN tags_sent TEXT');
 
   return db;
 }
