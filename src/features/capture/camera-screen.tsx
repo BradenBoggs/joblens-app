@@ -3,7 +3,13 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Paths } from 'expo-file-system';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
-import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  router as appRouter,
+  useFocusEffect,
+  useIsFocused,
+  useLocalSearchParams,
+  useRouter,
+} from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
@@ -101,6 +107,8 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   const [error, setError] = useState<string | null>(null);
   const { data: lowStorage = false } = useQuery(lowStorageQuery);
   const inFlight = useRef(0);
+  /** The photos taken since the camera opened, so Change on the closing toast can retag them. */
+  const [takenIds, setTakenIds] = useState<string[]>([]);
   const { addFromLibrary } = useAddFromLibrary(project);
 
   useEffect(() => {
@@ -165,9 +173,19 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   /** Close the camera; when tags were on, say what the new photos got. */
   const close = () => {
     if (takenHere > 0 && tagsOn.length > 0) {
+      const captures = takenIds.join(',');
       toast({
         title: `${takenHere} ${takenHere === 1 ? 'photo' : 'photos'} added.`,
         message: `Tagged ${tagsOn.map((tag) => tag.name).join(', ')}`,
+        action: {
+          label: 'Change',
+          // The camera has closed by then, so this uses the app's router rather than the screen's.
+          onPress: () =>
+            appRouter.push({
+              pathname: '/projects/[projectId]/tags/apply',
+              params: { projectId: project.public_id, captures },
+            }),
+        },
       });
     }
     router.back();
@@ -214,7 +232,8 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         { flashMode: flash, enableShutterSound: true },
         {},
       );
-      const uri = await saveCapture(photo.filePath, project, new Date(started), onIds);
+      const { id, uri } = await saveCapture(photo.filePath, project, new Date(started), onIds);
+      setTakenIds((current) => [...current, id]);
       setPile((current) => [uri, ...current].slice(0, PILE_SIZE));
       setError(null);
     } catch (captureError) {

@@ -28,6 +28,8 @@ export type Capture = {
   error: string | null;
   /** The tags it gets when it uploads, as a JSON list of tag ids (phone ids for tags made here). */
   tag_ids?: string | null;
+  /** Set when its tags changed after it started uploading: the tag ids it was sent with. */
+  tags_sent?: string | null;
   /** Set when the photo was sent in a chat message: the message's `client_key` on this phone. */
   chat_client_key?: string | null;
   /** The chat message it uploads into, once JobLens has the message. */

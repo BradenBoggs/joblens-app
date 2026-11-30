@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
@@ -16,13 +17,16 @@ import {
   MediaSkeleton,
   MediaTile,
 } from '@/features/media/media-grid';
+import { ChipRow, FilterChip } from '@/features/tags/tag-chips';
+import { useCollectionTags } from '@/features/tags/use-tags';
 import { spacing } from '@/theme/tokens';
 
 import { useCollectionMedia } from './use-collection-media';
 
 /**
  * One collection's photos, newest first. Pages already loaded are saved on the
- * phone so it opens offline; older pages load as you scroll.
+ * phone so it opens offline; older pages load as you scroll. A row of the tags
+ * used in it, with its counts, narrows it, such as Kitchen repipe plus After.
  */
 export function CollectionScreen({
   projectId,
@@ -33,8 +37,15 @@ export function CollectionScreen({
 }) {
   const router = useRouter();
   const { edge, size } = useGridSize();
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const { collection, items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
-    useCollectionMedia(projectId, collectionId);
+    useCollectionMedia(projectId, collectionId, { tagIds, match: 'all' });
+  const { tags, refresh: refreshTags } = useCollectionTags(projectId, collectionId);
+  const rowTags = tags ?? [];
+  const toggle = (tagId: string) =>
+    setTagIds((current) =>
+      current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
+    );
 
   return (
     <AppShell
@@ -61,18 +72,44 @@ export function CollectionScreen({
           contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
           ItemSeparatorComponent={GridGap}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void Promise.all([refresh(), refreshTags()])}
+            />
           }
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
           ListHeaderComponent={
-            notice && !waiting ? (
-              <View style={styles.notice}>
-                <AppText variant="caption" muted accessibilityLiveRegion="polite">
-                  {notice}
-                </AppText>
-              </View>
-            ) : undefined
+            <>
+              {notice && !waiting ? (
+                <View style={styles.notice}>
+                  <AppText variant="caption" muted accessibilityLiveRegion="polite">
+                    {notice}
+                  </AppText>
+                </View>
+              ) : null}
+              {rowTags.length > 0 ? (
+                <View style={styles.tags}>
+                  <ChipRow>
+                    <FilterChip
+                      label="All"
+                      count={collection && !collection.waiting ? collection.media_count : undefined}
+                      selected={tagIds.length === 0}
+                      onPress={() => setTagIds([])}
+                    />
+                    {rowTags.map((tag) => (
+                      <FilterChip
+                        key={tag.public_id}
+                        label={tag.name}
+                        selected={tagIds.includes(tag.public_id)}
+                        count={tag.media_count}
+                        onPress={() => toggle(tag.public_id)}
+                      />
+                    ))}
+                  </ChipRow>
+                </View>
+              ) : null}
+            </>
           }
           ListEmptyComponent={
             <View style={styles.notice}>
@@ -83,7 +120,9 @@ export function CollectionScreen({
                     ? 'Waiting to sync'
                     : items === null
                       ? "Photos couldn't be loaded"
-                      : 'No photos in this collection'
+                      : tagIds.length > 0
+                        ? 'No photos here with these tags'
+                        : 'No photos in this collection'
                 }
                 description={
                   waiting
@@ -122,4 +161,5 @@ const styles = StyleSheet.create({
   content: { paddingTop: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
   footer: { paddingTop: GRID_GAP },
   notice: { paddingVertical: spacing.lg },
+  tags: { paddingBottom: spacing.md },
 });
