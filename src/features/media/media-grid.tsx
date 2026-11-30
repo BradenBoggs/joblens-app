@@ -1,7 +1,7 @@
 import { Icon } from '@/components/icon';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { listEdge } from '@/components/list-layout';
 import { Skeleton } from '@/components/skeleton';
@@ -18,9 +18,10 @@ export const GRID_GAP = 4;
  * The space at each side of the grid (the 20 pt edge every page uses), the
  * grid's width, and the width of one square tile.
  */
-export function gridSize(windowWidth: number): { edge: number; gridWidth: number; size: number } {
-  const edge = listEdge(windowWidth);
-  const gridWidth = windowWidth - edge * 2;
+export function useGridSize(): { edge: number; gridWidth: number; size: number } {
+  const { width } = useWindowDimensions();
+  const edge = listEdge(width);
+  const gridWidth = width - edge * 2;
 
   return {
     edge,
@@ -30,9 +31,11 @@ export function gridSize(windowWidth: number): { edge: number; gridWidth: number
 }
 
 /**
- * One cell of a FlashList grid. FlashList splits the row into equal columns, so
- * the tile sits at the left, centre or right of its column to leave an even
- * GRID_GAP between tiles and none at the edges.
+ * One cell of a FlashList grid. FlashList v2 has no `columnWrapperStyle` or
+ * column gap: it splits the row into equal columns. Each tile is narrower than
+ * its column by two thirds of a gap (`useGridSize` sizes it that way), so
+ * putting it at the left, centre or right of its column leaves exactly
+ * GRID_GAP between tiles and nothing at the page edges.
  */
 export function GridCell({ index, children }: { index: number; children: ReactNode }) {
   const column = index % GRID_COLUMNS;

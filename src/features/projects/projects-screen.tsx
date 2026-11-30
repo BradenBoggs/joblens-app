@@ -2,11 +2,11 @@ import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
-import { RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
-import { listEdge, SmallGap } from '@/components/list-layout';
+import { SmallGap, useListEdge } from '@/components/list-layout';
 import { SkeletonCards } from '@/components/skeleton';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
 
@@ -17,7 +17,7 @@ export function ProjectsScreen() {
   const router = useRouter();
   const { projects, pendingUploads: pending, refreshing, notice, refresh } = useProjects();
   const [search, setSearch] = useState('');
-  const { width } = useWindowDimensions();
+  const edge = useListEdge();
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -35,7 +35,7 @@ export function ProjectsScreen() {
       data={visible}
       keyExtractor={(project) => project.public_id}
       style={styles.list}
-      contentContainerStyle={[styles.content, { paddingHorizontal: listEdge(width) }]}
+      contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
       ItemSeparatorComponent={SmallGap}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
       ListHeaderComponent={

@@ -1,14 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -30,7 +23,7 @@ import {
   GRID_GAP,
   GridCell,
   GridGap,
-  gridSize,
+  useGridSize,
   MediaRowSkeleton,
   MediaSkeleton,
   MediaTile,
@@ -51,7 +44,6 @@ type Tile = { key: string; waiting: Capture } | { key: string; item: MediaItem }
 export function ProjectMediaScreen() {
   const router = useRouter();
   const { projectId, project, details } = useCurrentProject();
-  const { width } = useWindowDimensions();
   const { items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
     useProjectMedia(projectId);
   const { collections, refresh: refreshCollections } = useCollections(projectId);
@@ -61,7 +53,7 @@ export function ProjectMediaScreen() {
   const [viewing, setViewing] = useState<MediaItem | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
 
-  const { edge, size } = gridSize(width);
+  const { edge, size } = useGridSize();
   const selecting = selected !== null;
 
   const tiles: Tile[] = [

@@ -76,7 +76,7 @@ Connected features should distinguish loading, a confirmed empty result, a faile
 
 The keyboard never covers what you are typing. This is handled once, with `react-native-keyboard-controller` (the library Expo's keyboard guide recommends): `KeyboardProvider` wraps the app, `AppShell` scrolls the focused field above the keyboard on every page and shows the keyboard toolbar (`KeyboardToolbar`: Previous, Next, Done) over it. Never handle the keyboard on a single screen; put a form in `AppShell` or a sheet.
 
-Text fields are `TextField` (Figma "App/Input"): label, an optional "(optional)" note, the input, and its error in red under it. Forms check fields when you leave one and again on submit; a submit with a problem shows the message under that field and moves the cursor there. Toggles, pickers, sliders, menus and date or time choices are the phone's own controls from `@expo/ui`, so they look and behave like the rest of iOS and Android.
+Text fields are `TextField` (Figma "App/Input"): label, an optional "(optional)" note, the input, and its error in red under it. Forms check fields when you leave one and again on submit; a submit with a problem shows the message under that field and moves the cursor there. When a screen needs a toggle, picker, slider, menu or date or time choice, use the phone's own control from `@expo/ui` (installed, not used by any screen yet), so it looks and behaves like the rest of iOS and Android.
 
 Sheets are native form sheets: a route with the `sheetOptions` in `src/app/_layout.tsx` (`presentation: 'formSheet'`) and `SheetContent` inside. iOS and Android animate them, dim the page behind and keep them above the keyboard. Don't build sheets from `Modal`.
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
-import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
@@ -11,7 +11,7 @@ import {
   GRID_GAP,
   GridCell,
   GridGap,
-  gridSize,
+  useGridSize,
   MediaRowSkeleton,
   MediaSkeleton,
   MediaTile,
@@ -33,8 +33,7 @@ export function CollectionScreen({
   projectId: string;
   collectionId: string;
 }) {
-  const { width } = useWindowDimensions();
-  const { edge, size } = gridSize(width);
+  const { edge, size } = useGridSize();
   const { collection, items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
     useCollectionMedia(projectId, collectionId);
   const [viewing, setViewing] = useState<MediaItem | null>(null);
