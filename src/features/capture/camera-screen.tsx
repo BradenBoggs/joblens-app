@@ -1,4 +1,5 @@
 import { Icon } from '@/components/icon';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Paths } from 'expo-file-system';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
@@ -19,7 +20,7 @@ import {
 import { AppText } from '@/components/app-text';
 import { ActionButton } from '@/components/shell/bottom-bar';
 import { CameraStatusPill } from '@/features/connection/connection-bar';
-import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/captures';
+import { capturesQuery, pendingCountsByProjectQuery } from '@/features/uploads/captures';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { type CaptureProject, LOW_STORAGE_BYTES, saveCapture } from './save-capture';
@@ -46,6 +47,18 @@ const pileTilt = [
   { transform: [{ rotate: '-10deg' }, { translateX: -5 }] },
 ];
 
+/**
+ * Whether the phone is nearly full. It sits under the captures key, so it is
+ * checked again whenever a photo is saved, uploaded or removed.
+ */
+const lowStorageQuery = queryOptions({
+  queryKey: [...capturesQuery.queryKey, 'low-storage'] as const,
+  queryFn: () => Paths.availableDiskSpace < LOW_STORAGE_BYTES,
+  networkMode: 'always',
+  staleTime: Infinity,
+  meta: { persist: false },
+});
+
 /** Full-screen photo capture for one project. Capture never waits for the network. */
 export function CameraScreen({ project }: { project: CaptureProject }) {
   const router = useRouter();
@@ -67,9 +80,10 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   const [displayZoom, setDisplayZoom] = useState(1);
   const [takenHere, setTakenHere] = useState(0);
   const [pile, setPile] = useState<string[]>([]);
-  const [waiting, setWaiting] = useState(0);
+  const { data: pendingCounts } = useQuery(pendingCountsByProjectQuery);
+  const waiting = pendingCounts?.[project.public_id] ?? 0;
   const [error, setError] = useState<string | null>(null);
-  const [lowStorage, setLowStorage] = useState(false);
+  const { data: lowStorage = false } = useQuery(lowStorageQuery);
   const inFlight = useRef(0);
   const { addFromLibrary } = useAddFromLibrary(project);
 
@@ -105,19 +119,6 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
 
     return () => subscription?.remove();
   }, [hasPermission]);
-
-  const refreshWaiting = useCallback(() => {
-    void pendingCountsByProject().then((counts) => {
-      setWaiting(counts[project.public_id] ?? 0);
-      setLowStorage(Paths.availableDiskSpace < LOW_STORAGE_BYTES);
-    });
-  }, [project.public_id]);
-
-  useEffect(() => {
-    refreshWaiting();
-
-    return subscribeToCaptures(refreshWaiting);
-  }, [refreshWaiting]);
 
   const cameraRunning = hasPermission && isFocused && appActive;
 

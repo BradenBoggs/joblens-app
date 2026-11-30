@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
-import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
-import { listEdge, MediumGap } from '@/components/list-layout';
+import { MediumGap, useListEdge } from '@/components/list-layout';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageTopBar } from '@/components/shell/page-top-bar';
 import { TopBarButton } from '@/components/shell/top-bar';
@@ -20,7 +20,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
   const router = useRouter();
   const { project } = useProject(projectId);
   const { collections, refreshing, notice, refresh } = useCollections(projectId);
-  const { width } = useWindowDimensions();
+  const edge = useListEdge();
 
   return (
     <AppShell
@@ -52,7 +52,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
         <FlashList
           data={collections ?? []}
           keyExtractor={(collection) => collection.public_id}
-          contentContainerStyle={[styles.content, { paddingHorizontal: listEdge(width) }]}
+          contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
           ItemSeparatorComponent={MediumGap}
           ListHeaderComponentStyle={notice ? styles.header : undefined}
           refreshControl={
