@@ -15,9 +15,12 @@ import { registerBackgroundUploads } from '@/features/uploads/background-upload-
 import { useUploadQueue } from '@/features/uploads/use-upload-queue';
 import { connectQueryToDevice, queryClient } from '@/lib/query-client';
 import { persistOptions } from '@/lib/query-persister';
+import { startErrorReporting, wrapRootComponent } from '@/lib/sentry';
 import { colors } from '@/theme/tokens';
 
 export { ErrorBoundary } from 'expo-router';
+
+startErrorReporting();
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -37,7 +40,7 @@ const theme = {
   },
 };
 
-export default function RootLayout() {
+function RootLayout() {
   useEffect(() => {
     void SplashScreen.hideAsync();
   }, []);
@@ -61,6 +64,8 @@ export default function RootLayout() {
     </PersistQueryClientProvider>
   );
 }
+
+export default wrapRootComponent(RootLayout);
 
 /** Native form sheets: the platform animates them and keeps them above the keyboard. */
 const sheetOptions = {

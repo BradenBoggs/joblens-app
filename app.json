@@ -51,6 +51,14 @@
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "joblensio",
+          "project": "joblens-app"
+        }
       ]
     ],
     "experiments": {
