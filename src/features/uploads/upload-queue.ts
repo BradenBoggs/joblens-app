@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import * as Network from 'expo-network';
 
 import { createdId, queueChange, runChanges } from '@/features/sync/changes';
+import { ownRowsSql, stillHasAccess } from '@/lib/access';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
 
@@ -23,6 +24,12 @@ type ServerMedia = {
 };
 
 /** Upload sessions group a run of photos; the server ends a session after 24 hours, so rotate well before. */
+/** The reason shown for a photo that waits because access to the workspace ended. */
+export const WAITING_FOR_ACCESS = 'Waiting for access to JobLens.';
+
+/** The reason shown for a photo whose project was deleted; Photo uploads offers Move for it. */
+export const PROJECT_DELETED = 'Its project was deleted on JobLens.';
+
 const SESSION_LIFETIME_MS = 6 * 60 * 60 * 1000;
 const MAX_BACKOFF_MS = 5 * 60 * 1000;
 
@@ -61,12 +68,16 @@ async function processQueue(): Promise<void> {
     }
 
     const concurrency = network.type === Network.NetworkStateType.WIFI ? 6 : 3;
+    const own = ownRowsSql();
     const batch = await db.getAllAsync<Capture>(
       // Photos of a project still only on this phone wait until JobLens has created it.
-      // Chat photos also wait until JobLens has their message.
+      // Chat photos also wait until JobLens has their message. Another account's photos
+      // wait until that account signs in.
       `SELECT * FROM captures WHERE state = 'waiting' AND next_attempt_at <= ? AND project_public_id NOT LIKE 'local-%'
-        AND (chat_client_key IS NULL OR chat_message_id IS NOT NULL) ORDER BY captured_at LIMIT ?`,
+        AND (chat_client_key IS NULL OR chat_message_id IS NOT NULL) AND ${own.where}
+        ORDER BY captured_at LIMIT ?`,
       Date.now(),
+      ...own.params,
       concurrency,
     );
 
@@ -221,6 +232,20 @@ async function handleError(capture: Capture, error: unknown): Promise<SendResult
     return 'stop';
   }
 
+  if (error.status === 403 && !(await stillHasAccess())) {
+    // Access ended (removed, or the workspace paused team access): the photo waits on the phone.
+    await updateCapture(capture.id, { state: 'waiting', error: WAITING_FOR_ACCESS });
+
+    return 'stop';
+  }
+
+  if (error.status === 404) {
+    // The project was deleted (or its upload is gone): the member can move the photo or discard it.
+    await updateCapture(capture.id, { state: 'rejected', error: PROJECT_DELETED });
+
+    return 'sent';
+  }
+
   if (error.status === 422 && error.errors.session_key) {
     // The upload session ended; start this photo in a fresh one.
     await rotateSessionKey(capture.project_public_id);
@@ -256,8 +281,10 @@ async function scheduleRetry(capture: Capture, message: string): Promise<SendRes
 /** Ask the server about photos it is still checking, a project at a time. */
 async function checkProcessing(): Promise<void> {
   const db = await getDatabase();
+  const own = ownRowsSql();
   const checking = await db.getAllAsync<Capture>(
-    `SELECT * FROM captures WHERE state = 'checking' AND media_public_id IS NOT NULL LIMIT 300`,
+    `SELECT * FROM captures WHERE state = 'checking' AND media_public_id IS NOT NULL AND ${own.where} LIMIT 300`,
+    ...own.params,
   );
   const byProject = new Map<string, Capture[]>();
   checking.forEach((capture) => {
@@ -355,6 +382,27 @@ async function rotateSessionKey(projectId: string): Promise<string> {
   );
 
   return key;
+}
+
+/** Put a photo whose project was deleted into another project, and send it again. */
+export async function moveCapture(
+  id: string,
+  project: { public_id: string; name: string },
+): Promise<void> {
+  await updateCapture(id, {
+    project_public_id: project.public_id,
+    project_name: project.name,
+    // Tags belong to the old project.
+    tag_ids: null,
+    state: 'waiting',
+    attempts: 0,
+    next_attempt_at: 0,
+    error: null,
+    session_key: null,
+    media_public_id: null,
+    idempotency_key: Crypto.randomUUID(),
+  });
+  void runUploadQueue();
 }
 
 /** Put a rejected photo back in the queue when the user taps Retry. */

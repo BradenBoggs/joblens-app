@@ -2,15 +2,24 @@ import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { File } from 'expo-file-system';
+import { useRouter } from 'expo-router';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
 import { SmallGap, useListEdge } from '@/components/list-layout';
 import { PendingChangesList } from '@/features/sync/pending-changes-list';
+import { currentAccount } from '@/lib/access';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { type Capture, capturesQuery, deleteCapture } from './captures';
-import { retryCapture, runUploadQueue } from './upload-queue';
+import { PROJECT_DELETED, retryCapture, runUploadQueue } from './upload-queue';
+
+/** A photo someone else took on this phone: it waits for their sign-in and only they upload it. */
+function isOtherAccount(capture: Capture): boolean {
+  const account = currentAccount();
+
+  return Boolean(account && capture.account_id && capture.account_id !== account);
+}
 
 const stateLabels: Record<Capture['state'], string> = {
   waiting: 'Waiting to upload',
@@ -21,6 +30,7 @@ const stateLabels: Record<Capture['state'], string> = {
 };
 
 export function UploadsScreen() {
+  const router = useRouter();
   const { data: captures } = useQuery(capturesQuery);
   const edge = useListEdge();
 
@@ -66,7 +76,9 @@ export function UploadsScreen() {
               onPress={() => void runUploadQueue()}
               style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
             >
-              <AppText variant="label">Try now</AppText>
+              <AppText variant="label" style={styles.buttonText}>
+                Try now
+              </AppText>
             </Pressable>
           )}
           <PendingChangesList />
@@ -88,21 +100,37 @@ export function UploadsScreen() {
             <AppText variant="caption" muted>
               {new Date(item.captured_at).toLocaleString()} · {stateLabels[item.state]}
             </AppText>
-            {item.error && item.state !== 'done' ? (
+            {isOtherAccount(item) ? (
+              <AppText variant="caption" muted>
+                From another account. It uploads when that account signs in on this phone.
+              </AppText>
+            ) : item.error && item.state !== 'done' ? (
               <AppText variant="caption" muted>
                 {item.error}
               </AppText>
             ) : null}
           </View>
-          {item.state === 'rejected' && (
+          {(item.state === 'rejected' || isOtherAccount(item)) && (
             <View style={styles.actions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void retryCapture(item.id)}
-                style={styles.smallButton}
-              >
-                <AppText variant="label">Retry</AppText>
-              </Pressable>
+              {isOtherAccount(item) ? null : item.error === PROJECT_DELETED ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({ pathname: '/move-photo', params: { captureId: item.id } })
+                  }
+                  style={styles.smallButton}
+                >
+                  <AppText variant="label">Move</AppText>
+                </Pressable>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void retryCapture(item.id)}
+                  style={styles.smallButton}
+                >
+                  <AppText variant="label">Retry</AppText>
+                </Pressable>
+              )}
               <Pressable
                 accessibilityRole="button"
                 onPress={() => discard(item)}
@@ -130,6 +158,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonPressed: { backgroundColor: colors.brandPressed },
+  buttonText: { color: colors.onBrand },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

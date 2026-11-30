@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pressed: { backgroundColor: colors.brandPressed },
-  label: { textAlign: 'center' },
+  label: { textAlign: 'center', color: colors.onBrand },
 });

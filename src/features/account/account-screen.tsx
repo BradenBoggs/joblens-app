@@ -1,34 +1,16 @@
 import Constants from 'expo-constants';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { PageHeading } from '@/components/screen';
 import { useAuth } from '@/features/auth/auth-provider';
+import { confirmSignOut } from '@/features/auth/confirm-sign-out';
 import { AlertsOffRow } from '@/features/notifications/alerts-off-row';
-import { pendingCount } from '@/features/uploads/captures';
 import { UploadNotice } from '@/features/uploads/upload-notice';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 export function AccountScreen() {
   const { member, signOut } = useAuth();
-
-  async function confirmSignOut() {
-    const waiting = await pendingCount();
-    Alert.alert(
-      'Sign out?',
-      waiting > 0
-        ? `${waiting} photos haven't uploaded yet. Signing out deletes them from this phone.`
-        : 'You will need a connection to sign in again.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: waiting > 0 ? 'Delete and sign out' : 'Sign out',
-          style: 'destructive',
-          onPress: () => void signOut(),
-        },
-      ],
-    );
-  }
 
   return (
     <>
@@ -50,7 +32,7 @@ export function AccountScreen() {
       <UploadNotice showWhenEmpty />
       <Pressable
         accessibilityRole="button"
-        onPress={() => void confirmSignOut()}
+        onPress={() => void confirmSignOut(signOut)}
         style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
       >
         <AppText variant="label">Sign out</AppText>

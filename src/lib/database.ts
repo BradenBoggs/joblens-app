@@ -78,6 +78,13 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     await db.execAsync('ALTER TABLE captures ADD COLUMN chat_message_id TEXT');
   // Photos taken with camera tags on remember them (a JSON list of tag ids) until they upload.
   if (!has('tag_ids')) await db.execAsync('ALTER TABLE captures ADD COLUMN tag_ids TEXT');
+  // Photos and changes remember the account that made them, so only that account sends them.
+  if (!has('account_id')) await db.execAsync('ALTER TABLE captures ADD COLUMN account_id TEXT');
+  const changeColumns = await db.getAllAsync<{ name: string }>(
+    'PRAGMA table_info(pending_changes)',
+  );
+  if (!changeColumns.some((row) => row.name === 'account_id'))
+    await db.execAsync('ALTER TABLE pending_changes ADD COLUMN account_id TEXT');
   // Tags changed after a photo started uploading: the ones it was sent with, to fix once accepted.
   if (!has('tags_sent')) await db.execAsync('ALTER TABLE captures ADD COLUMN tags_sent TEXT');
 
@@ -92,7 +99,7 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
   return db;
 }
 
-/** Remove everything tied to the signed-in member, after the user confirms. */
+/** Remove every photo, change and saved detail on this phone, after the user confirms. */
 export async function clearLocalData(): Promise<void> {
   const db = await getDatabase();
   await db.execAsync('DELETE FROM captures; DELETE FROM pending_changes; DELETE FROM meta;');

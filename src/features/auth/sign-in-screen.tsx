@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { FormTextField } from '@/components/form-text-field';
+import { Notice } from '@/components/notice';
 import { PageHeading } from '@/components/screen';
 import { AppShell } from '@/components/shell/app-shell';
 import { ApiError, isApiConfigured, webUrl } from '@/lib/api';
@@ -17,7 +18,7 @@ import { useAuth } from './auth-provider';
 import { signInSchema, type SignInValues } from './sign-in-schema';
 
 export function SignInScreen() {
-  const { signIn } = useAuth();
+  const { signIn, lastSignIn } = useAuth();
   const [needsCode, setNeedsCode] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const forgotPasswordUrl = webUrl('/forgot-password');
@@ -28,7 +29,7 @@ export function SignInScreen() {
     formState: { errors, isSubmitting },
   } = useForm<SignInValues>({
     resolver: zodResolver(useMemo(() => signInSchema(needsCode), [needsCode])),
-    defaultValues: { email: '', password: '', code: '' },
+    defaultValues: { email: lastSignIn?.email ?? '', password: '', code: '' },
     mode: 'onTouched',
   });
 
@@ -46,7 +47,12 @@ export function SignInScreen() {
         });
       } else {
         setError('root', {
-          message: signInError instanceof ApiError ? signInError.firstError() : 'Sign-in failed.',
+          message:
+            signInError instanceof ApiError
+              ? signInError.firstError()
+              : signInError instanceof Error
+                ? signInError.message
+                : 'Sign-in failed.',
         });
       }
     }
@@ -63,6 +69,15 @@ export function SignInScreen() {
         title="Sign in to JobLens"
         description="Use the email and password for your JobLens account."
       />
+      {lastSignIn?.signedOutByServer ? (
+        <Notice icon="circle-alert">
+          <AppText variant="caption" style={styles.bold}>
+            You were signed out.
+          </AppText>{' '}
+          This can happen after a password change or if your access changed. Photos that
+          haven&apos;t uploaded stay on this phone and upload after you sign in.
+        </Notice>
+      ) : null}
       {!isApiConfigured() && (
         <AppText variant="caption" muted>
           This build has no server address. Set EXPO_PUBLIC_API_URL and rebuild.
@@ -151,4 +166,5 @@ const styles = StyleSheet.create({
   footer: { textAlign: 'center' },
   form: { gap: spacing.lg },
   error: { color: colors.danger },
+  bold: { fontWeight: '600' },
 });

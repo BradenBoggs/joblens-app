@@ -70,6 +70,8 @@ export type PendingChange<K extends ChangeKind = ChangeKind> = {
   next_attempt_at: number;
   error: string | null;
   created_at: number;
+  /** The `public_id` of the account that made it; only that account sends it. Null on older rows. */
+  account_id?: string | null;
 };
 
 export type ChangeRequest = { path: string; method: 'POST' | 'PATCH' | 'DELETE'; body?: unknown };

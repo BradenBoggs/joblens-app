@@ -61,6 +61,8 @@ import {
   File,
   Upload,
   FolderPlus,
+  Lock,
+  Users,
 } from 'lucide-react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
@@ -131,6 +133,8 @@ const icons = {
   file: File,
   upload: Upload,
   'folder-plus': FolderPlus,
+  lock: Lock,
+  users: Users,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;
