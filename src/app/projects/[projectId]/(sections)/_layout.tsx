@@ -15,8 +15,8 @@ export default function ProjectSectionsLayout() {
     <ProjectProvider projectId={projectId}>
       <Tabs screenOptions={{ headerShown: false }} tabBar={() => null}>
         <Tabs.Screen name="index" options={{ title: 'Media' }} />
+        <Tabs.Screen name="collections" options={{ title: 'Collections' }} />
         <Tabs.Screen name="checklists" options={{ title: 'Checklists' }} />
-        <Tabs.Screen name="chat" options={{ title: 'Chat' }} />
         <Tabs.Screen name="more" options={{ title: 'More' }} />
       </Tabs>
     </ProjectProvider>

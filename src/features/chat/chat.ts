@@ -23,6 +23,8 @@ export type ChatReference =
       total?: number;
       count?: number;
       checklistName?: string;
+      /** For a media item: the photo itself, with the same signed addresses as an attachment. */
+      media?: ChatAttachment;
     };
 
 /** One message as `GET /api/v1/projects/{project}/chat` returns it (the web's `ChatMessageResource`). */

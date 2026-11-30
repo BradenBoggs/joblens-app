@@ -167,7 +167,7 @@ export function ProjectMediaScreen() {
                       accessibilityRole="link"
                       hitSlop={12}
                       onPress={() =>
-                        router.push({
+                        router.navigate({
                           pathname: '/projects/[projectId]/collections',
                           params: { projectId },
                         })

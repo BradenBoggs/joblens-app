@@ -5,41 +5,40 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
 import { MediumGap, useListEdge } from '@/components/list-layout';
-import { AppShell } from '@/components/shell/app-shell';
-import { PageTopBar } from '@/components/shell/page-top-bar';
 import { TopBarButton } from '@/components/shell/top-bar';
 import { SkeletonRows } from '@/components/skeleton';
-import { useProject } from '@/features/projects/use-project';
+import { useCurrentProject } from '@/features/projects/project-context';
+import { ProjectShell } from '@/features/projects/project-shell';
 import { spacing } from '@/theme/tokens';
 
 import { CollectionCard } from './collection-cards';
 import { useCollections } from './use-collections';
 
-/** All of a project's collections, by name, with New collection. Opened from Media and More. */
-export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
+/** All of a project's collections, by name, with New collection. A section of the project bar. */
+export function ProjectCollectionsScreen() {
   const router = useRouter();
-  const { project } = useProject(projectId);
+  const { projectId } = useCurrentProject();
   const { collections, refreshing, notice, refresh } = useCollections(projectId);
   const edge = useListEdge();
 
   return (
-    <AppShell
+    <ProjectShell
+      section="Collections"
+      skeleton={
+        <View style={styles.padded}>
+          <SkeletonRows count={4} />
+        </View>
+      }
       scroll={false}
-      topBar={
-        <PageTopBar
-          title="Collections"
-          subtitle={project?.name}
-          actions={
-            <TopBarButton
-              icon="plus"
-              label="New collection"
-              onPress={() =>
-                router.push({
-                  pathname: '/projects/[projectId]/collections/new',
-                  params: { projectId },
-                })
-              }
-            />
+      actions={
+        <TopBarButton
+          icon="plus"
+          label="New collection"
+          onPress={() =>
+            router.push({
+              pathname: '/projects/[projectId]/collections/new',
+              params: { projectId },
+            })
           }
         />
       }
@@ -89,7 +88,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           )}
         />
       )}
-    </AppShell>
+    </ProjectShell>
   );
 }
 
