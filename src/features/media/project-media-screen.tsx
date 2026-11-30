@@ -15,6 +15,7 @@ import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { BottomBar } from '@/components/shell/bottom-bar';
 import { TopBar, TopBarButton, TopBarTitle } from '@/components/shell/top-bar';
+import { useAddFromLibrary } from '@/features/capture/use-add-from-library';
 import { CollectionTile } from '@/features/collections/collection-cards';
 import { subscribeToCollectionAdds } from '@/features/collections/collection-changes';
 import type { MediaCollection } from '@/features/collections/collections';
@@ -52,6 +53,9 @@ export function ProjectMediaScreen() {
   const { items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
     useProjectMedia(projectId);
   const { collections, refresh: refreshCollections } = useCollections(projectId);
+  const { addFromLibrary } = useAddFromLibrary(
+    project ? { public_id: projectId, name: project.name } : null,
+  );
   const [viewing, setViewing] = useState<MediaItem | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
 
@@ -124,13 +128,20 @@ export function ProjectMediaScreen() {
       topBar={topBar}
       bottomBar={bottomBar}
       actions={
-        (items?.length ?? 0) > 0 ? (
+        <>
           <TopBarButton
-            icon="checkmark-circle-outline"
-            label="Select photos"
-            onPress={() => setSelected(new Set())}
+            icon="cloud-upload-outline"
+            label="Upload from library"
+            onPress={() => void addFromLibrary()}
           />
-        ) : null
+          {(items?.length ?? 0) > 0 ? (
+            <TopBarButton
+              icon="checkmark-circle-outline"
+              label="Select photos"
+              onPress={() => setSelected(new Set())}
+            />
+          ) : null}
+        </>
       }
     >
       {items === undefined ? (
@@ -218,7 +229,7 @@ export function ProjectMediaScreen() {
                 description={
                   items === null
                     ? 'Pull down to try again when you have a connection.'
-                    : 'Take the first ones with the camera button below.'
+                    : 'Take the first ones with the camera button below, or upload from your library above.'
                 }
               />
             </View>

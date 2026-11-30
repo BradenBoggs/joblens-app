@@ -37,6 +37,14 @@
       "expo-sqlite",
       "expo-background-task",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "microphonePermission": false,
+          "cameraPermission": "JobLens uses the camera to take project photos. Photos are saved on this phone and upload to the project when you have service."
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "JobLens records where each project photo was taken, even without service.",

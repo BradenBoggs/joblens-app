@@ -19,6 +19,7 @@ import { pendingCountsByProject, subscribeToCaptures } from '@/features/uploads/
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { type CaptureProject, LOW_STORAGE_BYTES, saveCapture } from './save-capture';
+import { useAddFromLibrary } from './use-add-from-library';
 
 const flashModes: FlashMode[] = ['off', 'auto', 'on'];
 const flashIcons = { off: 'flash-off', auto: 'flash-outline', on: 'flash' } as const;
@@ -37,10 +38,10 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   const [flash, setFlash] = useState<FlashMode>('off');
   const [takenHere, setTakenHere] = useState(0);
   const [waiting, setWaiting] = useState(0);
-  const [lastSaveMs, setLastSaveMs] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lowStorage, setLowStorage] = useState(false);
   const inFlight = useRef(0);
+  const { addFromLibrary } = useAddFromLibrary(project);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) =>
@@ -99,7 +100,6 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         {},
       );
       await saveCapture(photo.filePath, project, new Date(started));
-      setLastSaveMs(Date.now() - started);
       setError(null);
     } catch (captureError) {
       setTakenHere((count) => count - 1);
@@ -197,14 +197,19 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
       )}
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.lg }]}>
-        <View style={styles.counter}>
-          <AppText variant="label" style={styles.light}>
-            {takenHere}
-          </AppText>
+        <Pressable
+          accessibilityLabel="Upload from library"
+          accessibilityRole="button"
+          onPress={() => void addFromLibrary()}
+          style={styles.counter}
+        >
+          <View style={styles.iconButton}>
+            <Ionicons name="images-outline" size={22} color={colors.background} />
+          </View>
           <AppText variant="caption" style={styles.lightMuted}>
-            taken
+            Library
           </AppText>
-        </View>
+        </Pressable>
         <Pressable
           accessibilityLabel="Take photo"
           accessibilityRole="button"
@@ -212,16 +217,12 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           style={({ pressed }) => [styles.shutter, pressed && styles.shutterPressed]}
         />
         <View style={styles.counter}>
-          {lastSaveMs !== null && (
-            <>
-              <AppText variant="label" style={styles.light}>
-                {lastSaveMs} ms
-              </AppText>
-              <AppText variant="caption" style={styles.lightMuted}>
-                last save
-              </AppText>
-            </>
-          )}
+          <AppText variant="label" style={styles.light}>
+            {takenHere}
+          </AppText>
+          <AppText variant="caption" style={styles.lightMuted}>
+            taken
+          </AppText>
         </View>
       </View>
     </View>
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     backgroundColor: 'rgba(16, 24, 40, 0.55)',
   },
-  counter: { width: 88, alignItems: 'center' },
+  counter: { width: 88, alignItems: 'center', gap: spacing.xs },
   shutter: {
     width: 76,
     height: 76,

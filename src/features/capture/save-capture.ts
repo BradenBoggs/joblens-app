@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 
 import { insertCapture } from '@/features/uploads/captures';
@@ -41,18 +42,44 @@ export async function saveCapture(
 
   const location = await lastKnownLocation();
 
-  await insertCapture({
+  await queueCapture({
     id,
-    project_public_id: project.public_id,
-    project_name: project.name,
-    file_uri: destination.uri,
+    project,
+    file: destination,
     filename,
-    content_type: 'image/jpeg',
-    size: destination.size,
-    captured_at: capturedAt.toISOString(),
-    latitude: location?.coords.latitude ?? null,
-    longitude: location?.coords.longitude ?? null,
-    location_accuracy: location?.coords.accuracy ?? null,
+    contentType: 'image/jpeg',
+    capturedAt,
+    location,
+  });
+
+  void runUploadQueue();
+}
+
+type QueuedPhoto = {
+  id: string;
+  project: CaptureProject;
+  /** The photo, already inside the app's own storage. */
+  file: File;
+  filename: string;
+  contentType: string;
+  capturedAt: Date;
+  location: Location.LocationObject | null;
+};
+
+/** Put a photo that is already in the app's storage on the upload queue. */
+async function queueCapture(photo: QueuedPhoto): Promise<void> {
+  await insertCapture({
+    id: photo.id,
+    project_public_id: photo.project.public_id,
+    project_name: photo.project.name,
+    file_uri: photo.file.uri,
+    filename: photo.filename,
+    content_type: photo.contentType,
+    size: photo.file.size,
+    captured_at: photo.capturedAt.toISOString(),
+    latitude: photo.location?.coords.latitude ?? null,
+    longitude: photo.location?.coords.longitude ?? null,
+    location_accuracy: photo.location?.coords.accuracy ?? null,
     idempotency_key: Crypto.randomUUID(),
     session_key: null,
     media_public_id: null,
@@ -61,8 +88,62 @@ export async function saveCapture(
     next_attempt_at: 0,
     error: null,
   });
+}
+
+/** The most photos one visit to the phone's photo picker can add. */
+export const LIBRARY_PICK_LIMIT = 50;
+
+/**
+ * Open the phone's own photo picker and queue the photos picked, the same way
+ * as photos taken here. The picker needs no photo-library permission, and the
+ * photos are copied into the app's storage, so they upload later with no signal now.
+ * Resolves with how many photos were added (0 when the picker was closed).
+ */
+export async function addPhotosFromLibrary(project: CaptureProject): Promise<number> {
+  const picked = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsMultipleSelection: true,
+    selectionLimit: LIBRARY_PICK_LIMIT,
+    orderedSelection: true,
+    quality: 1,
+  });
+
+  if (picked.canceled) {
+    return 0;
+  }
+
+  const addedAt = Date.now();
+  let added = 0;
+
+  for (const asset of picked.assets) {
+    const id = Crypto.randomUUID();
+    const source = new File(asset.uri);
+    const filename = libraryFilename(asset.fileName, source.extension, id);
+    const destination = new File(capturesDirectory(), `${id.slice(0, 8)}_${filename}`);
+    await source.copy(destination);
+
+    await queueCapture({
+      id,
+      project,
+      file: destination,
+      filename,
+      contentType: asset.mimeType ?? 'image/jpeg',
+      // Queue order follows the order picked; where and when the photo was taken stays in the file.
+      capturedAt: new Date(addedAt + added),
+      location: null,
+    });
+    added += 1;
+  }
 
   void runUploadQueue();
+
+  return added;
+}
+
+function libraryFilename(name: string | null | undefined, extension: string, id: string): string {
+  const cleaned = name?.replace(/[^\w.\- ]/g, '_').slice(-120);
+
+  return cleaned && cleaned.includes('.') ? cleaned : `IMG_${id.slice(0, 8)}${extension || '.jpg'}`;
 }
 
 async function lastKnownLocation(): Promise<Location.LocationObject | null> {
