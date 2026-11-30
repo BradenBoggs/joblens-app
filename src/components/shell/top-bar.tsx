@@ -15,13 +15,19 @@ type TopBarProps = {
   right?: ReactNode;
   /** Slot under the bar that stays in place while content scrolls, such as tabs or filters. */
   below?: ReactNode;
+  /**
+   * `start` puts the title right after the left slot and lets it run up to the right
+   * slot, for long names such as a project's. Defaults to truly centred.
+   */
+  align?: 'center' | 'start';
 };
 
 /**
  * The top bar frame. It owns the status bar safe area and the bar height;
- * pages fill its slots. The centre stays truly centred whatever the two sides hold.
+ * pages fill its slots. The centre stays truly centred whatever the two sides hold,
+ * unless `align` is `start`.
  */
-export function TopBar({ left, center, right, below }: TopBarProps) {
+export function TopBar({ left, center, right, below, align = 'center' }: TopBarProps) {
   const insets = useSafeAreaInsets();
   const [leftWidth, setLeftWidth] = useState(0);
   const [rightWidth, setRightWidth] = useState(0);
@@ -41,7 +47,14 @@ export function TopBar({ left, center, right, below }: TopBarProps) {
       ]}
     >
       <View style={styles.bar}>
-        {center ? (
+        {align === 'start' ? (
+          <>
+            <View style={styles.side}>{left}</View>
+            <View style={styles.start}>{center}</View>
+            <View style={styles.side}>{right}</View>
+          </>
+        ) : null}
+        {align === 'center' && center ? (
           <View
             style={[
               styles.center,
@@ -51,12 +64,16 @@ export function TopBar({ left, center, right, below }: TopBarProps) {
             {center}
           </View>
         ) : null}
-        <View style={styles.side} onLayout={measure(setLeftWidth)}>
-          {left}
-        </View>
-        <View style={styles.side} onLayout={measure(setRightWidth)}>
-          {right}
-        </View>
+        {align === 'center' ? (
+          <>
+            <View style={styles.side} onLayout={measure(setLeftWidth)}>
+              {left}
+            </View>
+            <View style={styles.side} onLayout={measure(setRightWidth)}>
+              {right}
+            </View>
+          </>
+        ) : null}
       </View>
       {below ? <View style={styles.below}>{below}</View> : null}
     </View>
@@ -67,12 +84,14 @@ type TopBarTitleProps = {
   title: string;
   /** A quieter second line, such as the project a page belongs to. */
   subtitle?: string | null;
+  /** Match the bar's `align`. */
+  align?: 'center' | 'start';
 };
 
-/** The centred page name. Long names shorten with an ellipsis instead of wrapping. */
-export function TopBarTitle({ title, subtitle }: TopBarTitleProps) {
+/** The page name. Long names shorten with an ellipsis instead of wrapping. */
+export function TopBarTitle({ title, subtitle, align = 'center' }: TopBarTitleProps) {
   return (
-    <View style={styles.title}>
+    <View style={[styles.title, align === 'start' && styles.titleStart]}>
       <AppText variant="barTitle" numberOfLines={1} accessibilityRole="header">
         {title}
       </AppText>
@@ -136,7 +155,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     pointerEvents: 'box-none',
   },
+  start: { flex: 1, minWidth: 0, marginHorizontal: shell.barGap },
   title: { alignItems: 'center', maxWidth: '100%' },
+  titleStart: { alignItems: 'flex-start' },
   below: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.sm },
   button: {
     width: shell.barButton,

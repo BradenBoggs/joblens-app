@@ -12,19 +12,29 @@ type PageTopBarProps = {
   below?: ReactNode;
   /** Replaces the default back behaviour, for a page that must confirm before leaving. */
   onBack?: () => void;
+  /** `start` puts the title next to back, for long names such as a project's. */
+  titleAlign?: 'center' | 'start';
 };
 
-/** The top bar for any page opened from another: back button, centred title, actions. */
-export function PageTopBar({ title, subtitle, actions, below, onBack }: PageTopBarProps) {
+/** The top bar for any page opened from another: back button, title, actions. */
+export function PageTopBar({
+  title,
+  subtitle,
+  actions,
+  below,
+  onBack,
+  titleAlign = 'center',
+}: PageTopBarProps) {
   const router = useRouter();
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
 
   return (
     <TopBar
       left={<TopBarButton icon="chevron-left" label="Back" onPress={goBack} />}
-      center={<TopBarTitle title={title} subtitle={subtitle} />}
+      center={<TopBarTitle title={title} subtitle={subtitle} align={titleAlign} />}
       right={actions}
       below={below}
+      align={titleAlign}
     />
   );
 }

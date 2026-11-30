@@ -183,13 +183,6 @@ export function ProjectMediaScreen() {
       scroll={false}
       topBar={topBar}
       bottomBar={bottomBar}
-      actions={
-        <TopBarButton
-          icon="cloud-upload"
-          label="Upload from library"
-          onPress={() => void addFromLibrary()}
-        />
-      }
     >
       {items === undefined ? (
         <MediaSkeleton size={size} />
@@ -294,16 +287,23 @@ export function ProjectMediaScreen() {
                   </Pressable>
                 </View>
               ) : null}
-              {!selecting && !filtering && (collectionCount > 0 || mediaCount !== undefined) ? (
-                <View>
-                  <AppText variant="heading" accessibilityRole="header">
-                    All media
-                  </AppText>
-                  {mediaCount !== undefined ? (
-                    <AppText variant="micro" muted>
-                      {mediaCount} {mediaCount === 1 ? 'item' : 'items'}
+              {!selecting && !filtering ? (
+                <View style={styles.headingRow}>
+                  <View style={styles.flex}>
+                    <AppText variant="heading" accessibilityRole="header">
+                      All media
                     </AppText>
-                  ) : null}
+                    {mediaCount !== undefined ? (
+                      <AppText variant="micro" muted>
+                        {mediaCount} {mediaCount === 1 ? 'item' : 'items'}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  <FilterChip
+                    label="Upload"
+                    icon="cloud-upload"
+                    onPress={() => void addFromLibrary()}
+                  />
                 </View>
               ) : null}
               {selecting ? (
