@@ -64,6 +64,16 @@
         }
       ],
       [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "JobLens saves project photos and videos to your Photos when you choose Save to Photos.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo", "video"]
+        }
+      ],
+      "expo-video",
+      [
         "@sentry/react-native/expo",
         {
           "url": "https://sentry.io/",

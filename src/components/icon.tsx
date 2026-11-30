@@ -52,6 +52,15 @@ import {
   X,
   Zap,
   ZapOff,
+  Trash2,
+  Download,
+  Share,
+  PencilLine,
+  Info,
+  Calendar,
+  File,
+  Upload,
+  FolderPlus,
 } from 'lucide-react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
@@ -113,6 +122,15 @@ const icons = {
   x: X,
   zap: Zap,
   'zap-off': ZapOff,
+  'trash-2': Trash2,
+  download: Download,
+  share: Share,
+  'pencil-line': PencilLine,
+  info: Info,
+  calendar: Calendar,
+  file: File,
+  upload: Upload,
+  'folder-plus': FolderPlus,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

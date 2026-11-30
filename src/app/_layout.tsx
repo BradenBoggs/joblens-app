@@ -118,6 +118,17 @@ function AppNavigator() {
           name="projects/[projectId]/camera"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
+        <Stack.Screen
+          name="projects/[projectId]/media/[mediaId]/index"
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+        />
+        <Stack.Screen name="projects/[projectId]/media/[mediaId]/actions" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/media/[mediaId]/details" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/media/[mediaId]/delete" options={sheetOptions} />
+        <Stack.Screen
+          name="projects/[projectId]/media/[mediaId]/markup"
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
