@@ -67,6 +67,16 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     `);
   }
 
+  // Chat photos (version 5 in the phone app spec): a photo sent in a chat message waits for
+  // its message, then uploads into it. Columns are added when missing rather than behind a
+  // version number, so this runs whichever order the other features' migrations arrive in.
+  const captureColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(captures)');
+  const has = (column: string) => captureColumns.some((row) => row.name === column);
+  if (!has('chat_client_key'))
+    await db.execAsync('ALTER TABLE captures ADD COLUMN chat_client_key TEXT');
+  if (!has('chat_message_id'))
+    await db.execAsync('ALTER TABLE captures ADD COLUMN chat_message_id TEXT');
+
   return db;
 }
 
