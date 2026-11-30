@@ -105,7 +105,7 @@ function AppNavigator() {
         <Stack.Screen name="projects/new" />
         <Stack.Screen name="projects/[projectId]/(sections)" />
         <Stack.Screen name="projects/[projectId]/edit" />
-        <Stack.Screen name="projects/[projectId]/collections/index" />
+        <Stack.Screen name="projects/[projectId]/chat" />
         <Stack.Screen name="projects/[projectId]/collections/[collectionId]" />
         <Stack.Screen name="projects/[projectId]/collections/new" options={sheetOptions} />
         <Stack.Screen name="projects/[projectId]/collections/add" options={sheetOptions} />

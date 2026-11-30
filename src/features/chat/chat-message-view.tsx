@@ -6,7 +6,7 @@ import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icon';
 import { colors, layout, spacing } from '@/theme/tokens';
 
-import type { ChatReference } from './chat';
+import type { ChatAttachment, ChatReference } from './chat';
 import type { ShownChatMessage } from './pending-chat';
 
 /** A message in the form react-native-gifted-chat lists, carrying the JobLens message. */
@@ -154,12 +154,14 @@ function MessageBody({ message }: { message: ShownChatMessage }) {
   );
 }
 
+/** Photos sent with the message, then photos linked from Media (shown as the photo, not a card). */
 function Attachments({ message }: { message: ShownChatMessage }) {
-  if (message.attachments.length === 0) return null;
+  const photos = [...message.attachments, ...linkedPhotos(message.references)];
+  if (photos.length === 0) return null;
 
   return (
     <View style={[styles.photos, message.own ? styles.photosOwn : null]}>
-      {message.attachments.map((photo) =>
+      {photos.map((photo) =>
         photo.thumbnail_url ? (
           <Image
             key={photo.public_id}
@@ -188,7 +190,17 @@ const referenceIcons: Record<string, IconName> = {
   media: 'image',
 };
 
-function References({ references }: { references: ChatReference[] }) {
+function linkedPhotos(references: ChatReference[]): ChatAttachment[] {
+  return references.flatMap((reference) =>
+    reference.available && reference.type === 'media' && reference.media ? [reference.media] : [],
+  );
+}
+
+/** Linked checklists, collections and checklist items as cards. Linked photos show with the photos. */
+function References({ references: all }: { references: ChatReference[] }) {
+  const references = all.filter(
+    (reference) => !(reference.available && reference.type === 'media' && reference.media),
+  );
   if (references.length === 0) return null;
 
   return (
