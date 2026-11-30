@@ -23,14 +23,14 @@ function capturesDirectory(): Directory {
 /**
  * Move a just-taken photo into the app's own storage and queue it. This never
  * touches the network, so it works the same with or without signal. Resolves
- * with where the photo now is on this phone.
+ * with its id on the upload queue and where the photo now is on this phone.
  */
 export async function saveCapture(
   temporaryPath: string,
   project: CaptureProject,
   capturedAt: Date,
   tagIds: string[] = [],
-): Promise<string> {
+): Promise<{ id: string; uri: string }> {
   const id = Crypto.randomUUID();
   const filename = `IMG_${capturedAt
     .toISOString()
@@ -58,7 +58,7 @@ export async function saveCapture(
 
   void runUploadQueue();
 
-  return destination.uri;
+  return { id, uri: destination.uri };
 }
 
 type QueuedPhoto = {

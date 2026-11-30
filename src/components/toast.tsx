@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -20,11 +20,14 @@ type Toast = {
   message?: string;
   /** Shows the offline icon, for messages about having no signal. */
   offline?: boolean;
+  /** One button at the end, such as Change. The toast stays up longer when it has one. */
+  action?: { label: string; onPress: () => void };
 };
 
 const ToastContext = createContext<(toast: Toast) => void>(() => undefined);
 
 const VISIBLE_MS = 3500;
+const VISIBLE_WITH_ACTION_MS = 6000;
 
 /**
  * The App/Toast: a short navy message near the bottom of the screen, for the
@@ -39,7 +42,10 @@ export function ToastProvider({ children }: PropsWithChildren) {
   const show = useCallback((next: Toast) => {
     if (timer.current) clearTimeout(timer.current);
     setToast(next);
-    timer.current = setTimeout(() => setToast(null), VISIBLE_MS);
+    timer.current = setTimeout(
+      () => setToast(null),
+      next.action ? VISIBLE_WITH_ACTION_MS : VISIBLE_MS,
+    );
   }, []);
 
   useEffect(
@@ -54,7 +60,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
       {children}
       {toast ? (
         <View
-          pointerEvents="none"
+          pointerEvents={toast.action ? 'box-none' : 'none'}
           style={[styles.wrap, { bottom: insets.bottom + 96 }]}
           accessibilityLiveRegion="polite"
         >
@@ -66,6 +72,22 @@ export function ToastProvider({ children }: PropsWithChildren) {
               </AppText>
               {toast.message ? ` ${toast.message}` : ''}
             </AppText>
+            {toast.action ? (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => {
+                  const { onPress } = toast.action!;
+                  setToast(null);
+                  onPress();
+                }}
+                style={styles.action}
+              >
+                <AppText variant="label" style={styles.text}>
+                  {toast.action.label}
+                </AppText>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       ) : null}
@@ -92,4 +114,11 @@ const styles = StyleSheet.create({
   },
   text: { flexShrink: 1, color: colors.onDark },
   title: { fontWeight: '600' },
+  action: {
+    marginLeft: 'auto',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
 });
