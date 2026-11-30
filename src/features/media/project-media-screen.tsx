@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
 import {
@@ -21,6 +21,10 @@ import { subscribeToCollectionAdds } from '@/features/collections/collection-cha
 import type { MediaCollection } from '@/features/collections/collections';
 import { useCollections } from '@/features/collections/use-collections';
 import { useCurrentProject } from '@/features/projects/project-context';
+import { subscribeToTagging } from '@/features/tags/tag-changes';
+import { ChipRow, FilterChip } from '@/features/tags/tag-chips';
+import { mostUsed } from '@/features/tags/tags';
+import { useTags } from '@/features/tags/use-tags';
 import { ProjectShell } from '@/features/projects/project-shell';
 import type { Capture } from '@/features/uploads/captures';
 import { colors, spacing } from '@/theme/tokens';
@@ -36,24 +40,38 @@ import {
   MediaTile,
   WaitingTile,
 } from './media-grid';
-import type { MediaItem } from './project-media';
+import type { MediaItem, TagFilter } from './project-media';
 import { useProjectMedia } from './use-project-media';
 
 type Tile = { key: string; waiting: Capture } | { key: string; item: MediaItem };
 
+/** How many of the project's most-used tags the row above the grid offers. */
+const ROW_TAGS = 12;
+
 /**
- * A project's Media section: its collections in a row, then a grid of its photos
- * and videos, newest first. Photos taken on this phone lead the grid until
- * JobLens has them. Pressing and holding a photo starts picking photos to add
- * to a collection.
+ * A project's Media section: its collections in a row, a row of its most-used
+ * tags to narrow the grid, then its photos and videos, newest first. Photos
+ * taken on this phone lead the grid until JobLens has them. Pressing and
+ * holding a photo starts picking photos to tag or add to a collection.
  */
 export function ProjectMediaScreen() {
   const router = useRouter();
   const { projectId, project, details } = useCurrentProject();
   const { width } = useWindowDimensions();
-  const { items, waiting, refreshing, notice, loadingMore, refresh, loadMore } =
-    useProjectMedia(projectId);
+  // The tag filter lives in the address, so the All tags sheet can set it.
+  const params = useLocalSearchParams<{ tags?: string; match?: string }>();
+  const filter: TagFilter = {
+    tagIds: params.tags ? params.tags.split(',').filter(Boolean) : [],
+    match: params.match === 'any' ? 'any' : 'all',
+  };
+  const filtering = filter.tagIds.length > 0;
+  const { items, waiting, refreshing, notice, loadingMore, refresh, loadMore } = useProjectMedia(
+    projectId,
+    filter,
+  );
   const { collections, refresh: refreshCollections } = useCollections(projectId);
+  const { tags, refresh: refreshTags } = useTags(projectId);
+  const savedTags = (tags ?? []).filter((tag) => !tag.waiting);
   const { addFromLibrary } = useAddFromLibrary(
     project ? { public_id: projectId, name: project.name } : null,
   );
@@ -80,8 +98,40 @@ export function ProjectMediaScreen() {
       return next;
     });
 
-  // Adding photos to a collection ends select mode.
+  // Adding photos to a collection, or tagging them, ends select mode.
   useEffect(() => subscribeToCollectionAdds(() => setSelected(null)), []);
+  useEffect(() => subscribeToTagging(() => setSelected(null)), []);
+
+  const setFilter = (tagIds: string[]) =>
+    router.setParams({ tags: tagIds.join(','), match: filter.match });
+  const toggleFilter = (tagId: string) =>
+    setFilter(
+      filter.tagIds.includes(tagId)
+        ? filter.tagIds.filter((id) => id !== tagId)
+        : [...filter.tagIds, tagId],
+    );
+  const filterTags = filter.tagIds
+    .map((id) => savedTags.find((tag) => tag.public_id === id))
+    .filter((tag) => tag !== undefined);
+  const rowTags = [
+    ...filterTags,
+    ...mostUsed(savedTags.filter((tag) => !filter.tagIds.includes(tag.public_id))).slice(
+      0,
+      ROW_TAGS,
+    ),
+  ];
+
+  const openAllTags = () =>
+    router.push({
+      pathname: '/projects/[projectId]/tags',
+      params: { projectId, tags: filter.tagIds.join(','), match: filter.match },
+    });
+
+  const tagSelected = () =>
+    router.push({
+      pathname: '/projects/[projectId]/tags/apply',
+      params: { projectId, media: [...(selected ?? [])].join(',') },
+    });
 
   const addSelected = () =>
     router.push({
@@ -110,12 +160,23 @@ export function ProjectMediaScreen() {
   const bottomBar = selecting ? (
     <BottomBar>
       <View style={styles.selectBar}>
-        <Button
-          label="Add to collection"
-          icon="folder"
-          disabled={selected.size === 0}
-          onPress={addSelected}
-        />
+        <View style={styles.flex}>
+          <Button
+            label="Tag"
+            icon="tag"
+            variant="secondary"
+            disabled={selected.size === 0}
+            onPress={tagSelected}
+          />
+        </View>
+        <View style={styles.flex}>
+          <Button
+            label="Add to collection"
+            icon="folder"
+            disabled={selected.size === 0}
+            onPress={addSelected}
+          />
+        </View>
       </View>
     </BottomBar>
   ) : undefined;
@@ -151,7 +212,7 @@ export function ProjectMediaScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => void Promise.all([refresh(), refreshCollections()])}
+              onRefresh={() => void Promise.all([refresh(), refreshCollections(), refreshTags()])}
             />
           }
           onEndReached={loadMore}
@@ -163,7 +224,7 @@ export function ProjectMediaScreen() {
                   {notice}
                 </AppText>
               ) : null}
-              {!selecting && collectionCount > 0 ? (
+              {!selecting && !filtering && collectionCount > 0 ? (
                 <View style={styles.collections}>
                   <View style={styles.headingRow}>
                     <AppText variant="barTitle" accessibilityRole="header">
@@ -200,7 +261,48 @@ export function ProjectMediaScreen() {
                   </ScrollView>
                 </View>
               ) : null}
-              {!selecting && (collectionCount > 0 || mediaCount !== undefined) ? (
+              {!selecting && savedTags.length > 0 ? (
+                <ChipRow>
+                  <FilterChip
+                    label="Tags"
+                    icon="tag"
+                    count={savedTags.length}
+                    onPress={openAllTags}
+                  />
+                  <FilterChip
+                    label="All"
+                    count={mediaCount}
+                    selected={!filtering}
+                    onPress={() => setFilter([])}
+                  />
+                  {rowTags.map((tag) => (
+                    <FilterChip
+                      key={tag.public_id}
+                      label={tag.name}
+                      count={tag.media_count}
+                      selected={filter.tagIds.includes(tag.public_id)}
+                      onPress={() => toggleFilter(tag.public_id)}
+                    />
+                  ))}
+                </ChipRow>
+              ) : null}
+              {!selecting && filtering ? (
+                <View style={styles.headingRow}>
+                  <AppText variant="barTitle" accessibilityRole="header" style={styles.flex}>
+                    {filterTags.length > 0
+                      ? filterTags
+                          .map((tag) => tag.name)
+                          .join(filter.match === 'any' ? ' or ' : ' · ')
+                      : 'Tagged photos'}
+                  </AppText>
+                  <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setFilter([])}>
+                    <AppText variant="label" style={styles.link}>
+                      Clear
+                    </AppText>
+                  </Pressable>
+                </View>
+              ) : null}
+              {!selecting && !filtering && (collectionCount > 0 || mediaCount !== undefined) ? (
                 <View>
                   <AppText variant="heading" accessibilityRole="header">
                     All media
@@ -214,8 +316,8 @@ export function ProjectMediaScreen() {
               ) : null}
               {selecting ? (
                 <AppText variant="caption" muted>
-                  Tap photos to pick them. Photos still uploading can be added once they reach
-                  JobLens.
+                  Tap photos to pick them. Photos still uploading can be tagged or added once they
+                  reach JobLens.
                 </AppText>
               ) : null}
             </View>
@@ -224,11 +326,21 @@ export function ProjectMediaScreen() {
             <View style={styles.empty}>
               <EmptyState
                 icon="images"
-                title={items === null ? "Photos couldn't be loaded" : 'No photos yet'}
+                title={
+                  items === null
+                    ? "Photos couldn't be loaded"
+                    : filtering
+                      ? 'No photos with these tags'
+                      : 'No photos yet'
+                }
                 description={
                   items === null
-                    ? 'Pull down to try again when you have a connection.'
-                    : 'Take the first ones with the camera button below, or upload from your library above.'
+                    ? filtering
+                      ? 'Finding photos by tag needs a connection the first time.'
+                      : 'Pull down to try again when you have a connection.'
+                    : filtering
+                      ? 'Tap Clear to see every photo.'
+                      : 'Take the first ones with the camera button below, or upload from your library above.'
                 }
               />
             </View>
@@ -277,5 +389,12 @@ const styles = StyleSheet.create({
   collectionScroll: { marginHorizontal: -spacing.gutter },
   collectionRow: { gap: spacing.md, paddingHorizontal: spacing.gutter },
   empty: { paddingVertical: spacing.lg },
-  selectBar: { flex: 1, paddingHorizontal: spacing.gutter, paddingBottom: spacing.sm },
+  selectBar: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.gutter,
+    paddingBottom: spacing.sm,
+  },
+  flex: { flex: 1 },
 });

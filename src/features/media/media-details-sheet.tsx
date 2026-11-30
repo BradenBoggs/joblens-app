@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import * as Location from 'expo-location';
+import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icon';
 import { SheetContent } from '@/features/collections/collection-sheets';
+import { ChipWrap, TagChip } from '@/features/tags/tag-chips';
 import { colors, spacing } from '@/theme/tokens';
 
 import { dateIsUploadDate, fileSummary, initials, longDateTime } from './media-facts';
@@ -19,6 +21,7 @@ type DetailsProps = { projectId: string; mediaId: string; collectionId?: string 
  * its collections, then the file. A row with nothing to say is left out.
  */
 export function MediaDetailsSheet({ projectId, mediaId, collectionId }: DetailsProps) {
+  const router = useRouter();
   const { item } = useViewerMedia(projectId, mediaId, collectionId);
   if (!item) return <SheetContent title="Details">{null}</SheetContent>;
 
@@ -54,11 +57,23 @@ export function MediaDetailsSheet({ projectId, mediaId, collectionId }: DetailsP
             <AppText>{item.capture_source.label}</AppText>
           </DetailRow>
         ) : null}
-        {item.tags && item.tags.length > 0 ? (
-          <DetailRow icon="tag" label="Tags">
-            <Chips names={item.tags} tone="tag" />
-          </DetailRow>
-        ) : null}
+        <DetailRow icon="tag" label="Tags">
+          <ChipWrap>
+            {(item.tags ?? []).map((tag) => (
+              <TagChip key={tag.public_id} label={tag.name} />
+            ))}
+            <TagChip
+              label="Tag"
+              state="add"
+              onPress={() =>
+                router.replace({
+                  pathname: '/projects/[projectId]/tags/apply',
+                  params: { projectId, media: item.public_id },
+                })
+              }
+            />
+          </ChipWrap>
+        </DetailRow>
         {item.location ? <LocationRow location={item.location} /> : null}
         {item.collections && item.collections.length > 0 ? (
           <DetailRow icon="folder" label="Collections">
@@ -144,14 +159,12 @@ function DetailRow({
   );
 }
 
-function Chips({ names, tone = 'collection' }: { names: string[]; tone?: 'tag' | 'collection' }) {
+function Chips({ names }: { names: string[] }) {
   return (
     <View style={styles.chips}>
       {names.map((name) => (
-        <View key={name} style={[styles.chip, tone === 'tag' && styles.tagChip]}>
-          <AppText variant="caption" style={tone === 'tag' ? styles.tagText : undefined}>
-            {name}
-          </AppText>
+        <View key={name} style={styles.chip}>
+          <AppText variant="caption">{name}</AppText>
         </View>
       ))}
     </View>
@@ -181,7 +194,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.surface,
   },
-  tagChip: { backgroundColor: colors.infoSoft },
-  tagText: { color: colors.infoText },
   link: { color: colors.infoText },
 });
