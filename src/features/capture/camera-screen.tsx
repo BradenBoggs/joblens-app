@@ -3,8 +3,8 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Paths } from 'expo-file-system';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
-import { useIsFocused, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,8 +18,12 @@ import {
 } from 'react-native-vision-camera';
 
 import { AppText } from '@/components/app-text';
+import { useToast } from '@/components/toast';
 import { ActionButton } from '@/components/shell/bottom-bar';
 import { CameraStatusPill } from '@/features/connection/connection-bar';
+import { CameraTagChip, ChipRow } from '@/features/tags/tag-chips';
+import { mostUsed } from '@/features/tags/tags';
+import { useTags } from '@/features/tags/use-tags';
 import { capturesQuery, pendingCountsByProjectQuery } from '@/features/uploads/captures';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -37,8 +41,10 @@ const PILE_SIZE = 3;
 const ZOOM_RATE = 4;
 /** How often the zoom buttons catch up with a pinch. */
 const ZOOM_READ_MS = 200;
-/** The zoom buttons sit this far above the bottom of the screen, clear of the bottom bar. */
-const ZOOM_ABOVE_BAR = 128;
+/** The tag row sits this far above the bottom of the screen, clear of the bottom bar. */
+const TAGS_ABOVE_BAR = 128;
+/** How many of the project's most-used tags the camera row offers after the ones that are on. */
+const CAMERA_TAGS = 12;
 const PILE_PHOTO = 52;
 /** The newest photo sits straight on top; the ones under it fan out. */
 const pileTilt = [
@@ -62,8 +68,18 @@ const lowStorageQuery = queryOptions({
 /** Full-screen photo capture for one project. Capture never waits for the network. */
 export function CameraScreen({ project }: { project: CaptureProject }) {
   const router = useRouter();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
+  // The tags that are on live in the address, so the tag sheet can hand back a choice
+  // and closing the camera turns them all off.
+  const params = useLocalSearchParams<{ tags?: string }>();
+  const onIds = useMemo(
+    () => (params.tags ? params.tags.split(',').filter(Boolean) : []),
+    [params.tags],
+  );
+  const { tags } = useTags(project.public_id);
+  const [tagSheetOpen, setTagSheetOpen] = useState(false);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
   const photoOutput = usePhotoOutput({
@@ -120,7 +136,42 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     return () => subscription?.remove();
   }, [hasPermission]);
 
-  const cameraRunning = hasPermission && isFocused && appActive;
+  // The tag sheet covers only part of the screen, so the camera keeps running behind it.
+  useFocusEffect(useCallback(() => setTagSheetOpen(false), []));
+  const cameraVisible = isFocused || tagSheetOpen;
+  const cameraRunning = hasPermission && cameraVisible && appActive;
+
+  const tagsOn = onIds
+    .map((id) => tags?.find((tag) => tag.public_id === id))
+    .filter((tag) => tag !== undefined);
+  const tagRow = [
+    ...tagsOn,
+    ...mostUsed((tags ?? []).filter((tag) => !onIds.includes(tag.public_id))).slice(0, CAMERA_TAGS),
+  ];
+
+  const toggleTag = (id: string) =>
+    router.setParams({
+      tags: (onIds.includes(id) ? onIds.filter((other) => other !== id) : [...onIds, id]).join(','),
+    });
+
+  const openTagSheet = () => {
+    setTagSheetOpen(true);
+    router.push({
+      pathname: '/projects/[projectId]/camera-tags',
+      params: { projectId: project.public_id, tags: onIds.join(',') },
+    });
+  };
+
+  /** Close the camera; when tags were on, say what the new photos got. */
+  const close = () => {
+    if (takenHere > 0 && tagsOn.length > 0) {
+      toast({
+        title: `${takenHere} ${takenHere === 1 ? 'photo' : 'photos'} added.`,
+        message: `Tagged ${tagsOn.map((tag) => tag.name).join(', ')}`,
+      });
+    }
+    router.back();
+  };
 
   // Pinching is handled by the camera itself; this keeps the zoom buttons in step with it.
   useEffect(() => {
@@ -163,7 +214,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         { flashMode: flash, enableShutterSound: true },
         {},
       );
-      const uri = await saveCapture(photo.filePath, project, new Date(started));
+      const uri = await saveCapture(photo.filePath, project, new Date(started), onIds);
       setPile((current) => [uri, ...current].slice(0, PILE_SIZE));
       setError(null);
     } catch (captureError) {
@@ -174,7 +225,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     } finally {
       inFlight.current -= 1;
     }
-  }, [flash, photoOutput, project]);
+  }, [flash, onIds, photoOutput, project]);
 
   // Ask Android again even when it was refused before: it shows the prompt if it still can,
   // and only when it can't does the member need the phone's settings.
@@ -220,7 +271,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         style={StyleSheet.absoluteFill}
         ref={camera}
         device={device ?? 'back'}
-        isActive={isFocused && appActive}
+        isActive={cameraVisible && appActive}
         outputs={[photoOutput]}
         enableNativeZoomGesture
         enableNativeTapToFocusGesture
@@ -231,7 +282,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         <Pressable
           accessibilityLabel="Close camera"
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={close}
           style={styles.barButton}
         >
           <Icon name="x" size={24} color={colors.background} />
@@ -243,6 +294,11 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           <AppText variant="caption" style={styles.lightMuted}>
             {waiting > 0 ? `${waiting} waiting to upload` : 'All photos uploaded'}
           </AppText>
+          {tagsOn.length > 0 ? (
+            <AppText variant="caption" numberOfLines={1} style={styles.light}>
+              Tagging {tagsOn.map((tag) => tag.name).join(', ')}
+            </AppText>
+          ) : null}
           <CameraStatusPill />
         </View>
         <Pressable
@@ -275,33 +331,47 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
       )}
 
       {levels.length > 1 ? (
+        // A slim column on the right edge, widest lens at the bottom, so the tag row can sit by the shutter.
         <View
-          pointerEvents="box-none"
-          style={[styles.zoomRow, { bottom: insets.bottom + ZOOM_ABOVE_BAR }]}
+          style={[styles.zoom, { right: insets.right + spacing.md }]}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Zoom"
         >
-          <View style={styles.zoom} accessibilityRole="radiogroup" accessibilityLabel="Zoom">
-            {levels.map((level) => {
-              const active = level === lit;
+          {[...levels].reverse().map((level) => {
+            const active = level === lit;
 
-              return (
-                <Pressable
-                  key={level.display}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  accessibilityLabel={`Zoom ${level.display} times`}
-                  hitSlop={4}
-                  onPress={() => zoomTo(level)}
-                  style={[styles.zoomLevel, active && styles.zoomLevelActive]}
-                >
-                  <AppText variant="caption" style={active ? styles.zoomTextActive : styles.light}>
-                    {active ? `${zoomLabel(displayZoom)}×` : zoomLabel(level.display)}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
+            return (
+              <Pressable
+                key={level.display}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                accessibilityLabel={`Zoom ${level.display} times`}
+                hitSlop={4}
+                onPress={() => zoomTo(level)}
+                style={[styles.zoomLevel, active && styles.zoomLevelActive]}
+              >
+                <AppText variant="caption" style={active ? styles.zoomTextActive : styles.light}>
+                  {active ? `${zoomLabel(displayZoom)}×` : zoomLabel(level.display)}
+                </AppText>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
+
+      <View style={[styles.tagRow, { bottom: insets.bottom + TAGS_ABOVE_BAR }]}>
+        <ChipRow inset={spacing.lg}>
+          <CameraTagChip label="Tags" state="tags" onPress={openTagSheet} />
+          {tagRow.map((tag) => (
+            <CameraTagChip
+              key={tag.public_id}
+              label={tag.name}
+              state={onIds.includes(tag.public_id) ? 'on' : 'off'}
+              onPress={() => toggleTag(tag.public_id)}
+            />
+          ))}
+        </ChipRow>
+      </View>
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.lg }]}>
         <Pressable
@@ -322,7 +392,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           accessibilityRole="button"
           accessibilityLabel={`${takenHere} taken. Close the camera to see them.`}
           disabled={takenHere === 0}
-          onPress={() => router.back()}
+          onPress={close}
           style={styles.counter}
         >
           {takenHere > 0 ? (
@@ -410,9 +480,11 @@ const styles = StyleSheet.create({
     color: colors.background,
     fontWeight: '700',
   },
-  zoomRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  tagRow: { position: 'absolute', left: spacing.lg, right: spacing.lg },
   zoom: {
-    flexDirection: 'row',
+    position: 'absolute',
+    top: '38%',
+    flexDirection: 'column',
     alignItems: 'center',
     gap: spacing.xs,
     padding: spacing.xs,

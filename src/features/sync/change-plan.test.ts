@@ -131,6 +131,30 @@ describe('requestFor', () => {
   });
 });
 
+describe('tags', () => {
+  it('creates a tag by name, which the server finds or creates', () => {
+    expect(
+      requestFor(change('create_tag', 'P1', { local_id: 'local-t1', name: 'Roof' }), noIds),
+    ).toEqual({ path: '/projects/P1/tags', method: 'POST', body: { name: 'Roof' } });
+  });
+
+  it('waits to tag photos until a tag made on the phone exists, then uses its real id', () => {
+    const tag = change('tag_media', 'P1', {
+      media: ['M1'],
+      tags_add: ['local-t1', 'T2'],
+      tags_remove: [],
+      tag_names: ['Roof', 'Leak'],
+    });
+
+    expect(requestFor(tag, noIds)).toBeNull();
+    expect(requestFor(tag, (id) => (id === 'local-t1' ? 'T1' : null))).toEqual({
+      path: '/projects/P1/media-organization',
+      method: 'POST',
+      body: { media: ['M1'], tags_add: ['T1', 'T2'] },
+    });
+  });
+});
+
 describe('outcomeFor', () => {
   it.each([
     [new ApiError('offline', 0), 'retry'],

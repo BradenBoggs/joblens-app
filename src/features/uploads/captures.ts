@@ -24,6 +24,8 @@ export type Capture = {
   attempts: number;
   next_attempt_at: number;
   error: string | null;
+  /** The tags it gets when it uploads, as a JSON list of tag ids (phone ids for tags made here). */
+  tag_ids?: string | null;
   /** Set when the photo was sent in a chat message: the message's `client_key` on this phone. */
   chat_client_key?: string | null;
   /** The chat message it uploads into, once JobLens has the message. */
@@ -78,8 +80,8 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
   await db.runAsync(
     `INSERT INTO captures (id, project_public_id, project_name, file_uri, filename, content_type, size,
       captured_at, latitude, longitude, location_accuracy, idempotency_key, session_key, media_public_id,
-      state, attempts, next_attempt_at, error, chat_client_key, chat_message_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      state, attempts, next_attempt_at, error, tag_ids, chat_client_key, chat_message_id, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     capture.id,
     capture.project_public_id,
     capture.project_name,
@@ -98,6 +100,7 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     capture.attempts,
     capture.next_attempt_at,
     capture.error,
+    capture.tag_ids ?? null,
     capture.chat_client_key ?? null,
     capture.chat_message_id ?? null,
     Date.now(),

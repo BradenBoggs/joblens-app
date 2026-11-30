@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import * as Network from 'expo-network';
 
-import { runChanges } from '@/features/sync/changes';
+import { createdId, runChanges } from '@/features/sync/changes';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
 
@@ -111,6 +111,7 @@ async function sendCapture(capture: Capture): Promise<SendResult> {
           filename: capture.filename,
           content_type: capture.content_type,
           size: capture.size,
+          ...(await uploadTagIds(capture)),
           ...(capture.chat_message_id ? { chat_message_id: capture.chat_message_id } : {}),
         },
       },
@@ -344,4 +345,17 @@ export async function retryCapture(id: string): Promise<void> {
     idempotency_key: Crypto.randomUUID(),
   });
   void runUploadQueue();
+}
+
+/**
+ * The capture's tags as the server's ids. Tags made on this phone are created first
+ * (changes run before uploads); one JobLens refused is left off rather than holding the photo back.
+ */
+async function uploadTagIds(capture: Capture): Promise<{ tag_ids?: string[] }> {
+  if (!capture.tag_ids) return {};
+
+  const ids = await Promise.all((JSON.parse(capture.tag_ids) as string[]).map(createdId));
+  const tagIds = ids.filter((id): id is string => id !== null);
+
+  return tagIds.length > 0 ? { tag_ids: tagIds } : {};
 }

@@ -35,6 +35,9 @@ export type ChangePayloads = {
   update_status: { status: 'opened' | 'closed' };
   create_collection: { local_id: string; idempotency_key: string; name: string };
   organize_media: { media: string[]; collections_add: string[]; collection_name: string };
+  create_tag: { local_id: string; name: string };
+  /** Tag ids may be phone ids (`local-…`) of tags made on this phone. Names are only for the uploads page. */
+  tag_media: { media: string[]; tags_add: string[]; tags_remove: string[]; tag_names: string[] };
   send_chat_message: {
     /** Makes a resend after lost signal post once; also links the message's photos on the phone. */
     client_key: string;
@@ -211,6 +214,30 @@ export function requestFor(
         body: { media: payload.media, collections_add: collections },
       };
     }
+    case 'create_tag':
+      // The server finds a tag with the same name or creates it, so a replay never makes two.
+      return {
+        path: `${base}/tags`,
+        method: 'POST',
+        body: { name: (change.payload as ChangePayloads['create_tag']).name },
+      };
+    case 'tag_media': {
+      const payload = change.payload as ChangePayloads['tag_media'];
+      const resolveAll = (ids: string[]) => ids.map((id) => (isLocalId(id) ? resolve(id) : id));
+      const tagsAdd = resolveAll(payload.tags_add);
+      const tagsRemove = resolveAll(payload.tags_remove);
+      if ([...tagsAdd, ...tagsRemove].some((id) => id === null)) return null;
+
+      return {
+        path: `${base}/media-organization`,
+        method: 'POST',
+        body: {
+          media: payload.media,
+          ...(tagsAdd.length > 0 ? { tags_add: tagsAdd } : {}),
+          ...(tagsRemove.length > 0 ? { tags_remove: tagsRemove } : {}),
+        },
+      };
+    }
   }
 
   return null;
@@ -263,6 +290,14 @@ export function describeChange(change: PendingChange, projectName: string | null
       const count = payload.media.length;
 
       return `Add ${count} ${count === 1 ? 'photo' : 'photos'} to ${payload.collection_name}`;
+    }
+    case 'create_tag':
+      return `New tag ${(change.payload as ChangePayloads['create_tag']).name}${where}`;
+    case 'tag_media': {
+      const payload = change.payload as ChangePayloads['tag_media'];
+      const count = payload.media.length;
+
+      return `Tag ${count} ${count === 1 ? 'photo' : 'photos'}${payload.tag_names.length > 0 ? ` ${payload.tag_names.join(', ')}` : ''}`;
     }
     case 'send_chat_message':
       return `Chat message${where}`;
