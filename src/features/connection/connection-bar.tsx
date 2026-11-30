@@ -1,6 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon, type IconName } from '@/components/icon';
 import { useRouter } from 'expo-router';
-import { type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -9,7 +8,7 @@ import { colors, spacing } from '@/theme/tokens';
 import { type ConnectionPhase, useConnection } from './connection-provider';
 
 type Look = {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   lead: string;
   rest: string;
   synced?: boolean;
@@ -35,7 +34,7 @@ export function ConnectionBar() {
       onPress={() => router.push('/uploads')}
       style={[styles.bar, look.synced && styles.synced]}
     >
-      <Ionicons
+      <Icon
         name={look.icon}
         size={18}
         color={look.synced ? colors.successText : colors.secondary}
@@ -60,26 +59,26 @@ function lookFor(
   switch (phase) {
     case 'offline':
       return {
-        icon: 'cloud-offline-outline',
+        icon: 'cloud-off',
         lead: "You're offline.",
         rest: `Changes save to this phone and sync later.${waiting > 0 ? ` ${waiting} waiting.` : ''}`,
       };
     case 'syncing':
       return {
-        icon: 'sync-outline',
+        icon: 'refresh-cw',
         lead: 'Back online.',
         rest: `Syncing ${syncingLabel(waitingPhotos, waitingChanges)}…`,
       };
     case 'synced':
       return {
-        icon: 'checkmark-circle-outline',
+        icon: 'circle-check',
         lead: nothingWaited ? 'Back online.' : 'All synced.',
         rest: '',
         synced: true,
       };
     case 'failed':
       return {
-        icon: 'alert-circle-outline',
+        icon: 'circle-alert',
         lead: "Something didn't sync.",
         rest: 'Tap to see what.',
       };
@@ -108,7 +107,7 @@ export function CameraStatusPill() {
 
   return (
     <View style={styles.pill} accessibilityLiveRegion="polite">
-      <Ionicons name="cloud-offline-outline" size={14} color={colors.onDark} />
+      <Icon name="cloud-off" size={14} color={colors.onDark} />
       <AppText variant="micro" style={styles.pillText}>
         Offline · saving to phone
       </AppText>

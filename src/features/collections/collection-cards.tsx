@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
@@ -53,20 +53,20 @@ export function CollectionCard({ collection, onPress }: CardProps) {
         </View>
         {collection.waiting ? (
           <View style={styles.meta}>
-            <Ionicons name="cloud-upload-outline" size={14} color={colors.brandText} />
+            <Icon name="cloud-upload" size={14} color={colors.brandText} />
             <AppText variant="micro" style={styles.waiting}>
               Waiting to sync
             </AppText>
           </View>
         ) : (
           <View style={styles.meta}>
-            <Ionicons name="images-outline" size={14} color={colors.muted} />
+            <Icon name="images" size={14} color={colors.muted} />
             <AppText variant="micro" muted>
               {countLabel(collection.media_count)}
             </AppText>
             {updated ? (
               <>
-                <Ionicons name="time-outline" size={14} color={colors.muted} />
+                <Icon name="clock" size={14} color={colors.muted} />
                 <AppText variant="micro" muted>
                   Updated {updated}
                 </AppText>
@@ -105,7 +105,7 @@ export function CollectionTile({ collection, onPress }: CardProps) {
           ) : null}
           {collection.waiting ? (
             <View style={styles.tileWaiting}>
-              <Ionicons name="cloud-upload-outline" size={14} color={colors.onDark} />
+              <Icon name="cloud-upload" size={14} color={colors.onDark} />
             </View>
           ) : null}
         </View>

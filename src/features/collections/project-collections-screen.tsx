@@ -28,7 +28,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           subtitle={project?.name}
           actions={
             <TopBarButton
-              icon="add"
+              icon="plus"
               label="New collection"
               onPress={() =>
                 router.push({
@@ -62,7 +62,7 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
           }
           ListEmptyComponent={
             <EmptyState
-              icon="albums-outline"
+              icon="folders"
               title={collections === null ? "Collections couldn't be loaded" : 'No collections yet'}
               description={
                 collections === null

@@ -20,7 +20,7 @@ export function EditProjectScreen({ projectId }: { projectId: string }) {
         <SkeletonRows count={5} />
       ) : (
         <EmptyState
-          icon="cloud-offline-outline"
+          icon="cloud-off"
           title="Not saved on this phone yet"
           description="Open this project once with signal, then you can edit it here offline."
         />

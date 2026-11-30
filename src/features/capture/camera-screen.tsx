@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { Paths } from 'expo-file-system';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
@@ -26,7 +26,8 @@ import { useAddFromLibrary } from './use-add-from-library';
 import { activeLevel, type ZoomLevel, zoomLabel, zoomLevels } from './zoom-levels';
 
 const flashModes: FlashMode[] = ['off', 'auto', 'on'];
-const flashIcons = { off: 'flash-off', auto: 'flash-outline', on: 'flash' } as const;
+const flashIcons = { off: 'zap-off', auto: 'zap', on: 'zap' } as const;
+const flashLabels = { off: 'Flash off', auto: 'Flash automatic', on: 'Flash on' } as const;
 
 /** How many of the latest photos show in the pile. */
 const PILE_SIZE = 3;
@@ -231,7 +232,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           onPress={() => router.back()}
           style={styles.barButton}
         >
-          <Ionicons name="close" size={24} color={colors.background} />
+          <Icon name="x" size={24} color={colors.background} />
         </Pressable>
         <View style={styles.title}>
           <AppText variant="label" numberOfLines={1} style={styles.light}>
@@ -243,12 +244,22 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           <CameraStatusPill />
         </View>
         <Pressable
-          accessibilityLabel={`Flash ${flash}`}
+          accessibilityLabel={flashLabels[flash]}
           accessibilityRole="button"
           onPress={() => setFlash(flashModes[(flashModes.indexOf(flash) + 1) % flashModes.length])}
           style={styles.barButton}
         >
-          <Ionicons name={flashIcons[flash]} size={22} color={colors.background} />
+          <Icon
+            name={flashIcons[flash]}
+            size={24}
+            color={colors.background}
+            filled={flash === 'on'}
+          />
+          {flash === 'auto' ? (
+            <AppText variant="micro" style={styles.flashAuto}>
+              A
+            </AppText>
+          ) : null}
         </Pressable>
       </View>
 
@@ -298,7 +309,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           style={styles.counter}
         >
           <View style={styles.iconButton}>
-            <Ionicons name="images-outline" size={22} color={colors.background} />
+            <Icon name="images" size={22} color={colors.background} />
           </View>
           <AppText variant="caption" style={styles.lightMuted}>
             Library
@@ -390,6 +401,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(16, 24, 40, 0.55)',
   },
   counter: { width: 88, alignItems: 'center', gap: spacing.xs },
+  flashAuto: {
+    position: 'absolute',
+    right: 6,
+    bottom: 6,
+    color: colors.background,
+    fontWeight: '700',
+  },
   zoomRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   zoom: {
     flexDirection: 'row',

@@ -17,7 +17,7 @@ export default function ProjectsRoute() {
       actions={
         canCreate ? (
           <TopBarButton
-            icon="add"
+            icon="plus"
             label="New project"
             onPress={() => router.push('/projects/new')}
           />

@@ -1,12 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import { Icon, type IconName } from '@/components/icon';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type EmptyStateProps = {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   title: string;
   description: string;
   action?: ReactNode;
@@ -20,7 +20,7 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Ionicons name={icon} size={28} color={colors.brandText} />
+        <Icon name={icon} size={28} color={colors.brandText} />
       </View>
       <View style={styles.copy}>
         <AppText variant="heading" accessibilityRole="header" style={styles.centered}>

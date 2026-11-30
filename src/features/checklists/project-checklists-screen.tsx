@@ -1,5 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ComponentProps, useState } from 'react';
+import { Icon, type IconName } from '@/components/icon';
+import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -38,13 +38,13 @@ export function ProjectChecklistsScreen() {
           <SkeletonCards count={3} />
         ) : checklists === null ? (
           <EmptyState
-            icon="checkbox-outline"
+            icon="square-check-big"
             title="Checklists couldn't be loaded"
             description="Pull down to try again when you have a connection."
           />
         ) : checklists.length === 0 ? (
           <EmptyState
-            icon="checkbox-outline"
+            icon="square-check-big"
             title="No checklists yet"
             description="Checklists are added to a project in JobLens on the web."
           />
@@ -108,7 +108,7 @@ function ChecklistCard({
             {addressed} of {total} done
           </AppText>
         </View>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
       </Pressable>
 
       {open
@@ -118,14 +118,12 @@ function ChecklistCard({
   );
 }
 
-const stateIcons: Record<
-  ChecklistItem['state'],
-  { name: ComponentProps<typeof Ionicons>['name']; color: string; label: string }
-> = {
-  open: { name: 'ellipse-outline', color: colors.placeholder, label: 'To do' },
-  completed: { name: 'checkmark-circle', color: colors.successText, label: 'Done' },
-  not_applicable: { name: 'remove-circle-outline', color: colors.muted, label: 'Not applicable' },
-};
+const stateIcons: Record<ChecklistItem['state'], { name: IconName; color: string; label: string }> =
+  {
+    open: { name: 'circle', color: colors.placeholder, label: 'To do' },
+    completed: { name: 'circle-check', color: colors.successText, label: 'Done' },
+    not_applicable: { name: 'circle-minus', color: colors.muted, label: 'Not applicable' },
+  };
 
 function ChecklistItemRow({ item }: { item: ChecklistItem }) {
   const state = stateIcons[item.state] ?? stateIcons.open;
@@ -139,7 +137,7 @@ function ChecklistItemRow({ item }: { item: ChecklistItem }) {
 
   return (
     <View style={styles.item} accessible accessibilityLabel={`${state.label}: ${item.title}`}>
-      <Ionicons name={state.name} size={22} color={state.color} />
+      <Icon name={state.name} size={22} color={state.color} />
       <View style={styles.itemText}>
         <AppText variant="label">{item.title}</AppText>
         {item.instructions ? (
@@ -149,7 +147,7 @@ function ChecklistItemRow({ item }: { item: ChecklistItem }) {
         ) : null}
         {item.photo_required || item.photo_count > 0 ? (
           <View style={styles.photoLine}>
-            <Ionicons name="camera-outline" size={14} color={colors.muted} />
+            <Icon name="camera" size={14} color={colors.muted} />
             <AppText variant="caption" muted>
               {item.photo_count > 0
                 ? `${item.photo_count} ${item.photo_count === 1 ? 'photo' : 'photos'}`

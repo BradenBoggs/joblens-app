@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -38,7 +38,7 @@ export function FeedScreen() {
       <UploadNotice />
       {projects?.length === 0 ? (
         <EmptyState
-          icon="folder-open-outline"
+          icon="folder-open"
           title="No projects yet"
           description="Projects created in JobLens appear here."
           action={<NavigationButton href="/projects" label="View projects" />}
@@ -64,7 +64,7 @@ export function FeedScreen() {
                 }
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
               >
-                <Ionicons name="folder-open-outline" size={22} color={colors.secondary} />
+                <Icon name="folder-open" size={22} color={colors.secondary} />
                 <View style={styles.rowText}>
                   <AppText variant="label" numberOfLines={1}>
                     {project.name}
@@ -75,7 +75,7 @@ export function FeedScreen() {
                     </AppText>
                   ) : null}
                 </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                <Icon name="chevron-right" size={18} color={colors.muted} />
               </Pressable>
             ))
           )}

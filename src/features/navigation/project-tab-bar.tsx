@@ -12,32 +12,27 @@ type Section = {
     | '/projects/[projectId]/more';
   label: string;
   icon: ComponentProps<typeof BottomBarItem>['icon'];
-  activeIcon: ComponentProps<typeof BottomBarItem>['icon'];
 };
 
 const media: Section = {
   pathname: '/projects/[projectId]',
   label: 'Media',
-  icon: 'images-outline',
-  activeIcon: 'images',
+  icon: 'images',
 };
 const checklists: Section = {
   pathname: '/projects/[projectId]/checklists',
   label: 'Checklists',
-  icon: 'checkbox-outline',
-  activeIcon: 'checkbox',
+  icon: 'square-check-big',
 };
 const chat: Section = {
   pathname: '/projects/[projectId]/chat',
   label: 'Chat',
-  icon: 'chatbubble-outline',
-  activeIcon: 'chatbubble',
+  icon: 'message-circle',
 };
 const more: Section = {
   pathname: '/projects/[projectId]/more',
   label: 'More',
-  icon: 'ellipsis-horizontal',
-  activeIcon: 'ellipsis-horizontal',
+  icon: 'ellipsis',
 };
 
 /** The section of a project that an address (from `usePathname`) shows; Media when none matches. */
@@ -62,7 +57,6 @@ export function ProjectTabBar({ projectId }: { projectId: string }) {
     <BottomBarItem
       key={section.label}
       icon={section.icon}
-      activeIcon={section.activeIcon}
       label={section.label}
       active={current === section.pathname}
       onPress={() => router.navigate({ pathname: section.pathname, params: { projectId } })}

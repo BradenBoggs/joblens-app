@@ -46,7 +46,7 @@ export function MediaViewer({ item, onClose }: MediaViewerProps) {
         <View
           style={[styles.close, { top: insets.top + spacing.sm, left: insets.left + spacing.md }]}
         >
-          <TopBarButton icon="close" label="Close" onPress={onClose} />
+          <TopBarButton icon="x" label="Close" onPress={onClose} />
         </View>
         <View style={[styles.caption, { paddingBottom: insets.bottom + spacing.lg }]}>
           {item?.kind === 'video' ? (

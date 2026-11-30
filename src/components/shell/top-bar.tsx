@@ -1,5 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { Icon, type IconName } from '@/components/icon';
+import { type ReactNode, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -86,7 +86,7 @@ export function TopBarTitle({ title, subtitle }: TopBarTitleProps) {
 }
 
 type TopBarButtonProps = {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   /** Read aloud by screen readers; icon buttons have no visible text. */
   label: string;
   onPress: () => void;
@@ -104,7 +104,7 @@ export function TopBarButton({ icon, label, onPress, badge = 0 }: TopBarButtonPr
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
     >
-      <Ionicons name={icon} size={shell.barIcon} color={colors.secondary} />
+      <Icon name={icon} size={shell.barIcon} color={colors.secondary} />
       {badge > 0 ? (
         <View style={styles.badge}>
           <AppText variant="micro" style={styles.badgeText}>

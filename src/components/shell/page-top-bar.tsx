@@ -21,7 +21,7 @@ export function PageTopBar({ title, subtitle, actions, below, onBack }: PageTopB
 
   return (
     <TopBar
-      left={<TopBarButton icon="chevron-back" label="Back" onPress={goBack} />}
+      left={<TopBarButton icon="chevron-left" label="Back" onPress={goBack} />}
       center={<TopBarTitle title={title} subtitle={subtitle} />}
       right={actions}
       below={below}

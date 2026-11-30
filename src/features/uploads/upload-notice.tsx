@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -36,8 +36,8 @@ export function UploadNotice({ showWhenEmpty = false }: UploadNoticeProps) {
       onPress={() => router.push('/uploads')}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <Ionicons
-        name={waiting > 0 ? 'cloud-upload-outline' : 'cloud-done-outline'}
+      <Icon
+        name={waiting > 0 ? 'cloud-upload' : 'cloud-check'}
         size={22}
         color={colors.secondary}
       />
@@ -53,7 +53,7 @@ export function UploadNotice({ showWhenEmpty = false }: UploadNoticeProps) {
           </AppText>
         )}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      <Icon name="chevron-right" size={18} color={colors.muted} />
     </Pressable>
   );
 }

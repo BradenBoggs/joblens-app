@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '@/components/skeleton';
@@ -50,20 +50,16 @@ export function MediaTile({ item, size, onPress, onLongPress, selected = null }:
           style={[styles.image, selected && styles.selectedImage]}
         />
       ) : (
-        <Ionicons
-          name={video ? 'videocam-outline' : 'image-outline'}
-          size={24}
-          color={colors.placeholder}
-        />
+        <Icon name={video ? 'video' : 'image'} size={24} color={colors.placeholder} />
       )}
       {video ? (
         <View style={styles.badge}>
-          <Ionicons name="play" size={12} color={colors.onDark} />
+          <Icon name="play" size={12} color={colors.onDark} filled />
         </View>
       ) : null}
       {selecting ? (
         <View style={[styles.check, selected && styles.checked]}>
-          {selected ? <Ionicons name="checkmark" size={16} color={colors.onDark} /> : null}
+          {selected ? <Icon name="check" size={16} color={colors.onDark} /> : null}
         </View>
       ) : null}
     </Pressable>
@@ -83,11 +79,7 @@ export function WaitingTile({ capture, size }: { capture: Capture; size: number 
     >
       <Image source={{ uri: capture.file_uri }} style={[styles.image, styles.waitingImage]} />
       <View style={styles.badge}>
-        <Ionicons
-          name={failed ? 'alert-circle-outline' : 'cloud-upload-outline'}
-          size={14}
-          color={colors.onDark}
-        />
+        <Icon name={failed ? 'circle-alert' : 'cloud-upload'} size={14} color={colors.onDark} />
       </View>
     </View>
   );
