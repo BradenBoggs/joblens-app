@@ -1,5 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
+import { Icon, type IconName } from '@/components/icon';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -10,7 +9,7 @@ type ButtonProps = {
   onPress: () => void;
   /** `primary` is the page's one orange action; `secondary` is outlined. */
   variant?: 'primary' | 'secondary';
-  icon?: ComponentProps<typeof Ionicons>['name'];
+  icon?: IconName;
   disabled?: boolean;
   busy?: boolean;
   /** Keeps the button tappable but greyed out, for actions that need a connection. */
@@ -50,7 +49,7 @@ export function Button({
       ) : (
         <>
           {icon ? (
-            <Ionicons name={icon} size={18} color={primary ? colors.text : colors.secondary} />
+            <Icon name={icon} size={18} color={primary ? colors.text : colors.secondary} />
           ) : null}
           <AppText variant="label" style={primary ? styles.primaryText : styles.secondaryText}>
             {label}

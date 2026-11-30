@@ -1,6 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { useFonts } from 'expo-font';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Stack } from 'expo-router/stack';
@@ -40,21 +38,11 @@ const theme = {
 };
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts(Ionicons.font);
-
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      void SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError]);
-
-  useEffect(() => {
-    if (fontError) throw fontError;
-  }, [fontError]);
+    void SplashScreen.hideAsync();
+  }, []);
 
   useEffect(() => connectQueryToDevice(), []);
-
-  if (!fontsLoaded) return null;
 
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>

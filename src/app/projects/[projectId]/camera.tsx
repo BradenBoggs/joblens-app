@@ -16,7 +16,7 @@ export default function ProjectCameraRoute() {
     return (
       <Screen title="Project not found">
         <EmptyState
-          icon="folder-open-outline"
+          icon="folder-open"
           title="This project isn't on this phone"
           description="Refresh your project list with a connection, then try again."
         />

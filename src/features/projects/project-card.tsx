@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
@@ -57,7 +57,7 @@ export function ProjectCard({
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <Ionicons name="images-outline" size={24} color={colors.placeholder} />
+          <Icon name="images" size={24} color={colors.placeholder} />
         )}
       </View>
       <View style={styles.text}>
@@ -83,25 +83,21 @@ export function ProjectCard({
         ) : null}
         {isLocalId(project.public_id) ? (
           <View style={styles.meta}>
-            <Ionicons name="cloud-upload-outline" size={14} color={colors.brandText} />
+            <Icon name="cloud-upload" size={14} color={colors.brandText} />
             <AppText variant="micro" style={styles.waiting}>
               Waiting to sync
             </AppText>
           </View>
         ) : waitingToUpload > 0 ? (
           <View style={styles.meta}>
-            <Ionicons name="cloud-upload-outline" size={14} color={colors.brandText} />
+            <Icon name="cloud-upload" size={14} color={colors.brandText} />
             <AppText variant="micro" style={styles.waiting}>
               {waitingToUpload} {waitingToUpload === 1 ? 'photo' : 'photos'} waiting to upload
             </AppText>
           </View>
         ) : meta ? (
           <View style={styles.meta}>
-            <Ionicons
-              name={photos === null ? 'time-outline' : 'images-outline'}
-              size={14}
-              color={colors.muted}
-            />
+            <Icon name={photos === null ? 'clock' : 'images'} size={14} color={colors.muted} />
             <AppText variant="micro" muted>
               {meta}
             </AppText>

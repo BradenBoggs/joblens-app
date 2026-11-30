@@ -97,7 +97,7 @@ export function ProjectMediaScreen() {
 
   const topBar = selecting ? (
     <TopBar
-      left={<TopBarButton icon="close" label="Stop selecting" onPress={() => setSelected(null)} />}
+      left={<TopBarButton icon="x" label="Stop selecting" onPress={() => setSelected(null)} />}
       center={
         <TopBarTitle
           title={selected.size === 0 ? 'Select photos' : `${selected.size} selected`}
@@ -112,7 +112,7 @@ export function ProjectMediaScreen() {
       <View style={styles.selectBar}>
         <Button
           label="Add to collection"
-          icon="albums-outline"
+          icon="folders"
           disabled={selected.size === 0}
           onPress={addSelected}
         />
@@ -132,7 +132,7 @@ export function ProjectMediaScreen() {
       bottomBar={bottomBar}
       actions={
         <TopBarButton
-          icon="cloud-upload-outline"
+          icon="cloud-upload"
           label="Upload from library"
           onPress={() => void addFromLibrary()}
         />
@@ -223,7 +223,7 @@ export function ProjectMediaScreen() {
           ListEmptyComponent={
             <View style={styles.empty}>
               <EmptyState
-                icon="images-outline"
+                icon="images"
                 title={items === null ? "Photos couldn't be loaded" : 'No photos yet'}
                 description={
                   items === null

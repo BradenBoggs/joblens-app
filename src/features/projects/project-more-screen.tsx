@@ -1,6 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon, type IconName } from '@/components/icon';
 import { type Href, useRouter } from 'expo-router';
-import { type ComponentProps } from 'react';
 import {
   Linking,
   Platform,
@@ -24,7 +23,7 @@ import { ProjectShell } from './project-shell';
 
 type SectionRow = {
   label: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   count: number;
   /** Where the row goes. Rows for sections the app can't open yet have none. */
   href?: Href;
@@ -46,23 +45,23 @@ export function ProjectMoreScreen() {
     ? [
         {
           label: 'Media',
-          icon: 'images-outline',
+          icon: 'images',
           count: details.counts.media,
           href: { pathname: '/projects/[projectId]', params },
         },
         {
           label: 'Checklists',
-          icon: 'checkbox-outline',
+          icon: 'square-check-big',
           count: details.counts.checklists,
           href: { pathname: '/projects/[projectId]/checklists', params },
         },
         {
           label: 'Collections',
-          icon: 'albums-outline',
+          icon: 'folders',
           count: details.counts.collections,
           href: { pathname: '/projects/[projectId]/collections', params },
         },
-        { label: 'Requests', icon: 'mail-outline', count: details.counts.requests },
+        { label: 'Requests', icon: 'mail', count: details.counts.requests },
       ]
     : [];
   const customer = details?.customer_contact;
@@ -104,11 +103,11 @@ export function ProjectMoreScreen() {
             onPress={() => router.push('/uploads')}
             style={({ pressed }) => [styles.row, styles.bordered, pressed && styles.pressed]}
           >
-            <Ionicons name="cloud-upload-outline" size={22} color={colors.secondary} />
+            <Icon name="cloud-upload" size={22} color={colors.secondary} />
             <AppText variant="label" style={styles.rowLabel}>
               {pendingUploads} {pendingUploads === 1 ? 'photo' : 'photos'} waiting to upload
             </AppText>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            <Icon name="chevron-right" size={18} color={colors.muted} />
           </Pressable>
         ) : null}
 
@@ -131,13 +130,13 @@ export function ProjectMoreScreen() {
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Ionicons name={row.icon} size={22} color={colors.secondary} />
+                  <Icon name={row.icon} size={22} color={colors.secondary} />
                   <AppText variant="label" style={styles.rowLabel}>
                     {row.label}
                   </AppText>
                   <AppText muted>{row.count}</AppText>
                   {row.href ? (
-                    <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                    <Icon name="chevron-right" size={18} color={colors.muted} />
                   ) : (
                     <View style={styles.chevronSpace} />
                   )}
@@ -168,7 +167,7 @@ export function ProjectMoreScreen() {
             <Detail label="Created by" value={details?.creator?.name} />
             {address ? (
               <View style={styles.actions}>
-                <ActionChip icon="navigate-outline" label="Directions" onPress={directions} />
+                <ActionChip icon="navigation" label="Directions" onPress={directions} />
               </View>
             ) : null}
           </View>
@@ -176,13 +175,13 @@ export function ProjectMoreScreen() {
             <View style={styles.buttons}>
               <Button
                 variant="secondary"
-                icon="create-outline"
+                icon="square-pen"
                 label="Edit details"
                 onPress={() => router.push({ pathname: '/projects/[projectId]/edit', params })}
               />
               <Button
                 variant="secondary"
-                icon={closed ? 'refresh-outline' : 'checkmark-done-outline'}
+                icon={closed ? 'rotate-ccw' : 'check-check'}
                 label={closed ? 'Reopen project' : 'Close project'}
                 onPress={toggleStatus}
               />
@@ -205,12 +204,12 @@ export function ProjectMoreScreen() {
                   {customer.phone ? (
                     <>
                       <ActionChip
-                        icon="call-outline"
+                        icon="phone"
                         label="Call"
                         onPress={() => open(`tel:${dialable(customer.phone ?? '')}`, 'Phone')}
                       />
                       <ActionChip
-                        icon="chatbubble-ellipses-outline"
+                        icon="message-circle-more"
                         label="Text"
                         onPress={() => open(`sms:${dialable(customer.phone ?? '')}`, 'Messages')}
                       />
@@ -218,7 +217,7 @@ export function ProjectMoreScreen() {
                   ) : null}
                   {customer.email ? (
                     <ActionChip
-                      icon="mail-outline"
+                      icon="mail"
                       label="Email"
                       onPress={() => open(`mailto:${customer.email}`, 'Mail')}
                     />
@@ -239,7 +238,7 @@ function ActionChip({
   label,
   onPress,
 }: {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   label: string;
   onPress: () => void;
 }) {
@@ -249,7 +248,7 @@ function ActionChip({
       onPress={onPress}
       style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={16} color={colors.secondary} />
+      <Icon name={icon} size={16} color={colors.secondary} />
       <AppText variant="label" style={styles.chipLabel}>
         {label}
       </AppText>

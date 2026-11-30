@@ -7,7 +7,7 @@ export default function NotFoundScreen() {
   return (
     <AppShell topBar={<PageTopBar title="Page not found" />}>
       <EmptyState
-        icon="compass-outline"
+        icon="compass"
         title="This page is not available"
         description="The link may be incomplete or point to a screen that is not available in this app."
         action={<NavigationButton href="/" label="Back to Home" replace />}

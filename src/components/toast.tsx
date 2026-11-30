@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import {
   createContext,
   type PropsWithChildren,
@@ -59,9 +59,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
           accessibilityLiveRegion="polite"
         >
           <View style={styles.toast}>
-            {toast.offline ? (
-              <Ionicons name="cloud-offline-outline" size={18} color={colors.onDark} />
-            ) : null}
+            {toast.offline ? <Icon name="cloud-off" size={18} color={colors.onDark} /> : null}
             <AppText variant="caption" style={styles.text}>
               <AppText variant="caption" style={[styles.text, styles.title]}>
                 {toast.title}

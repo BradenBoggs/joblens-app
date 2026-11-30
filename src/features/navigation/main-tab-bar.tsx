@@ -7,13 +7,12 @@ type Tab = {
   href: Href;
   label: string;
   icon: ComponentProps<typeof BottomBarItem>['icon'];
-  activeIcon: ComponentProps<typeof BottomBarItem>['icon'];
 };
 
 const tabs: Tab[] = [
-  { href: '/', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  { href: '/projects', label: 'Projects', icon: 'folder-open-outline', activeIcon: 'folder-open' },
-  { href: '/account', label: 'Account', icon: 'person-outline', activeIcon: 'person' },
+  { href: '/', label: 'Home', icon: 'house' },
+  { href: '/projects', label: 'Projects', icon: 'folder-open' },
+  { href: '/account', label: 'Account', icon: 'user' },
 ];
 
 /**
@@ -30,7 +29,6 @@ export function MainTabBar() {
         <BottomBarItem
           key={tab.label}
           icon={tab.icon}
-          activeIcon={tab.activeIcon}
           label={tab.label}
           active={pathname === tab.href}
           onPress={() => router.navigate(tab.href)}

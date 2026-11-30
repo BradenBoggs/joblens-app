@@ -69,7 +69,7 @@ export function ProjectShell({
     return (
       <AppShell topBar={<PageTopBar title="Project" onBack={leave} />}>
         <EmptyState
-          icon="folder-open-outline"
+          icon="folder-open"
           title="This project isn't on this phone"
           description="It may have been archived or removed. Pull down on Projects to refresh your list."
         />

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -84,11 +84,11 @@ type CollectionPickerProps = {
 export function CollectionPicker({ collections, onPick, onNew }: CollectionPickerProps) {
   return (
     <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-      <Row icon="add" label="New collection" onPress={onNew} />
+      <Row icon="plus" label="New collection" onPress={onNew} />
       {(collections ?? []).map((collection) => (
         <Row
           key={collection.public_id}
-          icon="albums-outline"
+          icon="folders"
           label={collection.name}
           detail={
             collection.waiting
@@ -113,7 +113,7 @@ function Row({
   detail,
   onPress,
 }: {
-  icon: 'add' | 'albums-outline';
+  icon: 'plus' | 'folders';
   label: string;
   detail?: string;
   onPress: () => void;
@@ -124,7 +124,7 @@ function Row({
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={22} color={colors.secondary} />
+      <Icon name={icon} size={22} color={colors.secondary} />
       <AppText variant="label" numberOfLines={1} style={styles.flex}>
         {label}
       </AppText>

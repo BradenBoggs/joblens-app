@@ -79,7 +79,7 @@ export function UploadsScreen() {
       ListEmptyComponent={
         captures === null ? undefined : (
           <EmptyState
-            icon="cloud-done-outline"
+            icon="cloud-check"
             title="No photos waiting"
             description="Photos you take in a project show here until JobLens has them."
           />

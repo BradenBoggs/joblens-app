@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '@/components/icon';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
@@ -45,7 +45,7 @@ export function ProjectsScreen() {
             </AppText>
           )}
           <View style={styles.search}>
-            <Ionicons name="search" size={18} color={colors.muted} />
+            <Icon name="search" size={18} color={colors.muted} />
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -63,7 +63,7 @@ export function ProjectsScreen() {
           <SkeletonCards count={4} />
         ) : (
           <EmptyState
-            icon="folder-open-outline"
+            icon="folder-open"
             title={search ? 'No matching projects' : 'No projects yet'}
             description={
               search

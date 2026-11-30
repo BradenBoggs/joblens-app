@@ -1,5 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, PropsWithChildren } from 'react';
+import { Icon, type IconName } from '@/components/icon';
+import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,12 +30,8 @@ export function BottomBar({ children }: PropsWithChildren) {
   );
 }
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
 type BottomBarItemProps = {
   icon: IconName;
-  /** Icon for the current page. Defaults to icon. */
-  activeIcon?: IconName;
   label: string;
   active?: boolean;
   /** A count shown on the icon. Hidden at zero. */
@@ -46,7 +42,6 @@ type BottomBarItemProps = {
 /** One destination in a bottom bar. The label grows with the phone's text size. */
 export function BottomBarItem({
   icon,
-  activeIcon = icon,
   label,
   active = false,
   badge = 0,
@@ -63,8 +58,9 @@ export function BottomBarItem({
       {({ pressed }) => (
         <>
           <View style={[styles.icon, pressed && styles.iconPressed]}>
-            <Ionicons
-              name={active ? activeIcon : icon}
+            <Icon
+              name={icon}
+              strong={active}
               size={shell.tabIcon}
               color={active ? colors.text : colors.muted}
             />
@@ -108,7 +104,7 @@ export function ActionButton({ icon, label, onPress }: ActionButtonProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
     >
-      <Ionicons name={icon} size={shell.actionIcon} color={colors.onBrand} />
+      <Icon name={icon} size={shell.actionIcon} color={colors.onBrand} />
     </Pressable>
   );
 }
