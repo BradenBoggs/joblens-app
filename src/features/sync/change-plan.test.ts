@@ -115,6 +115,20 @@ describe('requestFor', () => {
       body: { media: ['M1', 'M2'], collections_add: ['C1'] },
     });
   });
+
+  it('sends read marks for the person, whatever project they came from', () => {
+    expect(
+      requestFor(
+        change('read_notification', '', { notification_id: 'N1', counts_as: null }),
+        noIds,
+      ),
+    ).toEqual({ path: '/notifications/N1/read', method: 'PATCH', body: { read: true } });
+    expect(requestFor(change('read_all_notifications', '', { cutoff: 42 }), noIds)).toEqual({
+      path: '/notifications/read-all',
+      method: 'PATCH',
+      body: { cutoff: 42 },
+    });
+  });
 });
 
 describe('outcomeFor', () => {

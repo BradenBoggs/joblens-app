@@ -35,6 +35,10 @@ export type ChangePayloads = {
   update_status: { status: 'opened' | 'closed' };
   create_collection: { local_id: string; idempotency_key: string; name: string };
   organize_media: { media: string[]; collections_add: string[]; collection_name: string };
+  /** `counts_as` is the filter chip whose unread count drops while the mark waits on the phone. */
+  read_notification: { notification_id: string; counts_as: 'mentions' | 'photos' | null };
+  /** Everything up to `cutoff` (the newest row the phone had downloaded) is read. */
+  read_all_notifications: { cutoff: number };
 };
 
 export type ChangeKind = keyof ChangePayloads;
@@ -113,6 +117,21 @@ export function requestFor(
         ...(payload.customer ? { contact: payload.customer } : {}),
       },
     };
+  }
+
+  // Read marks belong to the person, not to a project.
+  if (change.kind === 'read_notification') {
+    const payload = change.payload as ChangePayloads['read_notification'];
+
+    return {
+      path: `/notifications/${encodeURIComponent(payload.notification_id)}/read`,
+      method: 'PATCH',
+      body: { read: true },
+    };
+  }
+
+  if (change.kind === 'read_all_notifications') {
+    return { path: '/notifications/read-all', method: 'PATCH', body: change.payload };
   }
 
   if (projectId === null) return null;
@@ -200,6 +219,10 @@ export function describeChange(change: PendingChange, projectName: string | null
 
       return `Add ${count} ${count === 1 ? 'photo' : 'photos'} to ${payload.collection_name}`;
     }
+    case 'read_notification':
+      return 'Mark a notification read';
+    case 'read_all_notifications':
+      return 'Mark all notifications read';
   }
 
   return 'Change';
