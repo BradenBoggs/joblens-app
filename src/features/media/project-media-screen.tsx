@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   FlatList,
@@ -90,7 +90,10 @@ export function ProjectMediaScreen() {
     });
 
   const openCollection = (collection: MediaCollection) =>
-    router.push(`/projects/${projectId}/collections/${collection.public_id}` as Href);
+    router.push({
+      pathname: '/projects/[projectId]/collections/[collectionId]',
+      params: { projectId, collectionId: collection.public_id },
+    });
 
   const topBar = selecting ? (
     <TopBar
@@ -151,7 +154,7 @@ export function ProjectMediaScreen() {
               onRefresh={() => void Promise.all([refresh(), refreshCollections()])}
             />
           }
-          onEndReached={() => void loadMore()}
+          onEndReached={loadMore}
           onEndReachedThreshold={0.5}
           ListHeaderComponent={
             <View style={styles.header}>
@@ -169,7 +172,12 @@ export function ProjectMediaScreen() {
                     <Pressable
                       accessibilityRole="link"
                       hitSlop={12}
-                      onPress={() => router.push(`/projects/${projectId}/collections` as Href)}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/projects/[projectId]/collections',
+                          params: { projectId },
+                        })
+                      }
                     >
                       <AppText variant="label" style={styles.link}>
                         See all {collectionCount}

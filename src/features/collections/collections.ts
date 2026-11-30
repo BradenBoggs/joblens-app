@@ -1,5 +1,11 @@
 import type { MediaPage } from '@/features/media/project-media';
+import { projectKey } from '@/features/sync/use-project-query';
 import { apiRequest } from '@/lib/api';
+
+/** The key of a project's collections. A collection's photos are saved under it too. */
+export function collectionsKey(projectId: string, ...rest: string[]) {
+  return projectKey(projectId, 'collections', ...rest);
+}
 
 /** One collection as `GET /api/v1/projects/{project}/collections` returns it. */
 export type MediaCollection = {

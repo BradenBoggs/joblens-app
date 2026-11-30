@@ -1,16 +1,10 @@
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import * as Network from 'expo-network';
 
-import { notifyCapturesChanged } from '@/features/uploads/captures';
-import { replaceLocalCollection } from '@/features/collections/collection-cache';
-import type { MediaCollection } from '@/features/collections/collections';
-import {
-  type ProjectDetailsResponse,
-  replaceLocalProject,
-  saveProjectDetails,
-} from '@/features/projects/project-cache';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
+import { queryClient } from '@/lib/query-client';
 
 import {
   type ChangeKind,
@@ -24,19 +18,73 @@ import {
 } from './change-plan';
 
 type Row = Omit<PendingChange, 'payload'> & { payload: string };
-type Listener = () => void;
 
-const listeners = new Set<Listener>();
-let running: Promise<void> | null = null;
+/** Something made on this phone that JobLens has now created, with its real id. */
+export type CreatedRecord = { phoneId: string; publicId: string };
 
-export function subscribeToChanges(listener: Listener): () => void {
-  listeners.add(listener);
+/**
+ * What a feature does with its own kind of change. The queue only sends changes in
+ * order; each feature updates what the phone shows once JobLens answers.
+ */
+export type ChangeHandler<K extends ChangeKind> = {
+  /** JobLens accepted the change. Return the record it created from a phone id, if any. */
+  sent?: (change: PendingChange<K>, response: unknown) => Promise<CreatedRecord | void>;
+  /** The member discarded a change JobLens refused. */
+  discarded?: (change: PendingChange<K>) => Promise<void>;
+};
 
-  return () => listeners.delete(listener);
+const handlers: { [K in ChangeKind]?: ChangeHandler<K> } = {};
+
+/** Called once at startup by each feature for the change kinds it owns. */
+export function registerChangeHandler<K extends ChangeKind>(
+  kind: K,
+  handler: ChangeHandler<K>,
+): void {
+  (handlers as Record<K, ChangeHandler<K>>)[kind] = handler;
 }
 
+function handlerFor<K extends ChangeKind>(change: PendingChange<K>): ChangeHandler<K> | undefined {
+  return (handlers as Record<K, ChangeHandler<K> | undefined>)[change.kind];
+}
+
+let running: Promise<void> | null = null;
+
+const pendingChangesKey = ['pending-changes'] as const;
+
+/** The changes waiting on this phone, read from its database (not saved again by the persister). */
+export const pendingChangesQuery = queryOptions({
+  queryKey: pendingChangesKey,
+  queryFn: () => listChanges(),
+  networkMode: 'always',
+  staleTime: Infinity,
+  meta: { persist: false },
+});
+
+/** The waiting and failed changes. Updates whenever the queue changes. */
+export function usePendingChanges(): PendingChange[] | undefined {
+  return useQuery(pendingChangesQuery).data;
+}
+
+/**
+ * The server's id for something made on this phone, once JobLens has created it.
+ * Null while it is still waiting. An open page uses it to move to the real address.
+ */
+export function useCreatedId(phoneId: string): string | null {
+  const { data } = useQuery({
+    queryKey: [...pendingChangesKey, 'created', phoneId],
+    queryFn: () => createdId(phoneId),
+    networkMode: 'always',
+    staleTime: Infinity,
+    enabled: isLocalId(phoneId),
+    meta: { persist: false },
+  });
+
+  return isLocalId(phoneId) ? (data ?? null) : phoneId;
+}
+
+/** Everything that reads the queue reads it again. */
 function notify(): void {
-  listeners.forEach((listener) => listener());
+  void queryClient.invalidateQueries({ queryKey: pendingChangesKey });
 }
 
 /** Queue a change, then try to send it at once. It waits on the phone while there is no signal. */
@@ -65,16 +113,6 @@ export async function listChanges(): Promise<PendingChange[]> {
   );
 
   return rows.map((row) => ({ ...row, payload: JSON.parse(row.payload) }) as PendingChange);
-}
-
-/** Changes not yet on JobLens: waiting, and failed (shown on the Photo uploads page). */
-export async function changeCounts(): Promise<{ waiting: number; failed: number }> {
-  const db = await getDatabase();
-  const row = await db.getFirstAsync<{ waiting: number; failed: number }>(
-    `SELECT COALESCE(SUM(state != 'failed'), 0) AS waiting, COALESCE(SUM(state = 'failed'), 0) AS failed FROM pending_changes`,
-  );
-
-  return { waiting: row?.waiting ?? 0, failed: row?.failed ?? 0 };
 }
 
 /**
@@ -148,29 +186,18 @@ async function processChanges(): Promise<void> {
 const idMap = new Map<string, string>();
 
 async function applyResult(change: PendingChange, response: unknown): Promise<void> {
-  const db = await getDatabase();
+  const created = await handlerFor(change)?.sent?.(change, response);
+  if (!created) return;
 
-  if (change.kind === 'create_project') {
-    const created = response as ProjectDetailsResponse;
-    idMap.set(change.project_id, created.data.public_id);
-    await replaceLocalProject(change.project_id, created);
-    await db.runAsync(
-      'UPDATE pending_changes SET project_id = ? WHERE project_id = ?',
-      created.data.public_id,
-      change.project_id,
-    );
-    await rememberId(change.project_id, created.data.public_id);
-    // Its photos can upload now.
-    notifyCapturesChanged();
-  } else if (change.kind === 'update_project' || change.kind === 'update_status') {
-    await saveProjectDetails(response as ProjectDetailsResponse);
-  } else if (change.kind === 'create_collection') {
-    const { data } = response as { data: MediaCollection };
-    const payload = change.payload as ChangePayloads['create_collection'];
-    idMap.set(payload.local_id, data.public_id);
-    await replaceLocalCollection(change.project_id, payload.local_id, data);
-    await rememberId(payload.local_id, data.public_id);
-  }
+  const db = await getDatabase();
+  idMap.set(created.phoneId, created.publicId);
+  // Changes queued for a project made on this phone now belong to its real id.
+  await db.runAsync(
+    'UPDATE pending_changes SET project_id = ? WHERE project_id = ?',
+    created.publicId,
+    created.phoneId,
+  );
+  await rememberId(created.phoneId, created.publicId);
 }
 
 async function rememberId(phoneId: string, publicId: string): Promise<void> {
@@ -222,26 +249,20 @@ export async function retryChange(id: string): Promise<void> {
 }
 
 /**
- * Forget a change that JobLens refused. Discarding a new project also removes it
- * from this phone with everything queued for it; its photos stay on the Photo
- * uploads page, marked as not uploaded, so none is lost without the member seeing it.
+ * Forget a change that JobLens refused. The feature that owns it cleans up what
+ * the phone showed for it (a discarded new project leaves with everything queued for it).
  */
 export async function discardChange(id: string): Promise<void> {
   const db = await getDatabase();
   const change = (await listChanges()).find((candidate) => candidate.id === id);
-  await db.withTransactionAsync(async () => {
-    await db.runAsync('DELETE FROM pending_changes WHERE id = ?', id);
-    if (change?.kind === 'create_project') {
-      await db.runAsync('DELETE FROM pending_changes WHERE project_id = ?', change.project_id);
-      await db.runAsync('DELETE FROM projects WHERE public_id = ?', change.project_id);
-      await db.runAsync('DELETE FROM project_details WHERE public_id = ?', change.project_id);
-      await db.runAsync('DELETE FROM project_sections WHERE public_id = ?', change.project_id);
-      await db.runAsync(
-        `UPDATE captures SET state = 'rejected', error = 'Its project was not created on JobLens.' WHERE project_public_id = ? AND state != 'done'`,
-        change.project_id,
-      );
-    }
-  });
+  await db.runAsync('DELETE FROM pending_changes WHERE id = ?', id);
+  if (change) await handlerFor(change)?.discarded?.(change);
   notify();
-  notifyCapturesChanged();
+}
+
+/** Remove every change queued for a project, when the project itself is discarded. */
+export async function discardChangesFor(projectId: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM pending_changes WHERE project_id = ?', projectId);
+  notify();
 }

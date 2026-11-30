@@ -1,58 +1,34 @@
-import { useEffect } from 'react';
+import { useMemo } from 'react';
 
-import { useProjectSection } from '@/features/projects/use-project-section';
-import type { ChangePayloads } from '@/features/sync/change-plan';
-import { listChanges, runChanges, subscribeToChanges } from '@/features/sync/changes';
+import { usePendingChanges } from '@/features/sync/changes';
+import { useProjectQuery } from '@/features/sync/use-project-query';
 
-import { COLLECTIONS_SECTION } from './collection-cache';
 import { downloadCollections, type MediaCollection } from './collections';
+import { withPendingCollections } from './pending-collections';
 
 const noCollections: MediaCollection[] = [];
 
 /**
- * Download the project's collections, after sending changes made on this phone
- * so the list includes them. Collections made offline that JobLens doesn't have
- * yet stay in the list, marked as waiting.
+ * The project's collections, saved on the phone so they open offline. Collections
+ * made on this phone show at once, marked as waiting until JobLens has them.
  */
-async function downloadWithWaiting(projectId: string): Promise<MediaCollection[]> {
-  await runChanges();
-  const collections = await downloadCollections(projectId);
-  const waiting = (await listChanges())
-    .filter((change) => change.kind === 'create_collection' && change.project_id === projectId)
-    .map((change) => {
-      const payload = change.payload as ChangePayloads['create_collection'];
-      const now = new Date(change.created_at).toISOString();
-
-      return {
-        public_id: payload.local_id,
-        name: payload.name,
-        description: null,
-        is_shared: false,
-        media_count: 0,
-        created_at: now,
-        updated_at: now,
-        cover_urls: [],
-        waiting: true,
-      } satisfies MediaCollection;
-    });
-
-  return [...collections, ...waiting].sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
-  );
-}
-
-/** The project's collections, saved on the phone so they open offline. */
 export function useCollections(projectId: string) {
-  const section = useProjectSection(
+  const section = useProjectQuery({
     projectId,
-    COLLECTIONS_SECTION,
-    downloadWithWaiting,
-    noCollections,
-  );
-  const { reload } = section;
+    section: ['collections'],
+    download: downloadCollections,
+    whileWaiting: noCollections,
+  });
+  const changes = usePendingChanges();
+  const { data } = section;
 
-  // A collection made on this phone, or JobLens's answer to it, shows at once.
-  useEffect(() => subscribeToChanges(() => void reload()), [reload]);
+  const collections = useMemo(() => {
+    if (data === undefined || changes === undefined) return undefined;
+    const waiting = withPendingCollections(projectId, data ?? [], changes);
 
-  return { ...section, collections: section.data };
+    // Nothing downloaded and nothing made here: the list couldn't be loaded.
+    return data === null && waiting.length === 0 ? null : waiting;
+  }, [changes, data, projectId]);
+
+  return { ...section, collections };
 }

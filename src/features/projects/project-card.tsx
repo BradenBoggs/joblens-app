@@ -6,7 +6,7 @@ import { AppText } from '@/components/app-text';
 import { isLocalId } from '@/features/sync/change-plan';
 import { colors, layout, spacing } from '@/theme/tokens';
 
-import type { Project } from './project-cache';
+import type { Project } from './projects';
 
 type ProjectCardProps = {
   project: Project;

@@ -34,6 +34,26 @@ export function webUrl(path: string): string | null {
   return apiUrl ? `${apiUrl}${path}` : null;
 }
 
+type UnauthorizedHandler = () => void | Promise<void>;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let handlingUnauthorized: Promise<void> | null = null;
+
+/**
+ * What happens when the server says the saved token no longer works (401). The auth
+ * provider sets this to sign out, so no screen or hook handles a 401 itself.
+ */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+function reportUnauthorized(): void {
+  if (!unauthorizedHandler || handlingUnauthorized) return;
+  handlingUnauthorized = Promise.resolve(unauthorizedHandler()).finally(() => {
+    handlingUnauthorized = null;
+  });
+}
+
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -41,7 +61,10 @@ type RequestOptions = {
   token?: string | null;
 };
 
-/** Call the JobLens mobile API (`/api/v1`) with the stored device token. */
+/**
+ * Call the JobLens mobile API (`/api/v1`) with the stored device token. A 401 on a
+ * request that sent a token calls the unauthorized handler once, then throws as usual.
+ */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (!apiUrl) {
     throw new ApiError('The JobLens server address is not configured.', 0);
@@ -78,6 +101,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   };
 
   if (!response.ok) {
+    if (response.status === 401 && token) reportUnauthorized();
     throw new ApiError(
       payload.message ?? `Request failed (${response.status}).`,
       response.status,

@@ -8,16 +8,17 @@ The starting implementation is an unconnected navigation shell. It has a Home ta
 
 ## Source layout
 
-| Location           | Responsibility                                                   |
-| ------------------ | ---------------------------------------------------------------- |
-| `src/app/`         | Expo Router routes and navigation layouts                        |
-| `src/features/`    | Feature screens and feature-specific presentation or interaction |
-| `src/components/`  | UI components shared by implemented screens                      |
-| `src/theme/`       | Shared colors, spacing, typography, and other design tokens      |
-| `docs/features/`   | Feature purpose, ownership, behavior, and current state          |
-| `docs/exec-plans/` | Focused implementation plans and completion records              |
+| Location           | Responsibility                                                    |
+| ------------------ | ----------------------------------------------------------------- |
+| `src/app/`         | Expo Router routes and navigation layouts                         |
+| `src/features/`    | Feature screens and feature-specific presentation or interaction  |
+| `src/components/`  | UI components shared by implemented screens                       |
+| `src/lib/`         | Infrastructure: API client, TanStack Query client, local database |
+| `src/theme/`       | Shared colors, spacing, typography, and other design tokens       |
+| `docs/features/`   | Feature purpose, ownership, behavior, and current state           |
+| `docs/exec-plans/` | Focused implementation plans and completion records               |
 
-Use Expo, React Native, React, and strict TypeScript. Start with local state, `StyleSheet`, and straightforward functions. Add integration code and dependencies when a feature needs them; do not prebuild empty feature folders or generic service and repository layers.
+Use Expo, React Native, React, and strict TypeScript. Server data uses TanStack Query (see the [app source guidance](../src/AGENTS.md)); otherwise start with local state, `StyleSheet`, and straightforward functions. Add integration code and dependencies when a feature needs them; do not prebuild empty feature folders or generic service and repository layers.
 
 ## Client and server ownership
 
@@ -42,6 +43,6 @@ When connecting a feature, first verify its backend contract, authorization, req
 
 For media, the intended flow is: obtain server authorization, transfer directly to the signed private-storage destination, then ask the server to verify completion. Laravel runs the shared ingestion and background processing path. Preserve original files; server-generated previews are separate assets. Signed URLs are temporary access details, not permanent resource identifiers.
 
-Photo capture is offline first: photos and their upload state live in a local SQLite database until the server accepts them ([003](features/003-offline-photo-capture.md)). Push notifications and video transcoding are not built yet.
+Photo capture is offline first: photos and their upload state live in a local SQLite database until the server accepts them ([003](features/003-offline-photo-capture.md)). Changes made offline wait in the same database in an ordered queue. Downloaded data (projects, media, collections, checklists) is TanStack Query's cache, saved on the phone for a week through `expo-sqlite/kv-store` so it opens with no signal. Push notifications and video transcoding are not built yet.
 
 See [project work](features/002-project-work.md) for product scope and [app foundation](features/001-app-foundation.md) for the current implementation boundary.

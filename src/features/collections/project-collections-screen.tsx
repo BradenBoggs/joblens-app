@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -75,7 +75,10 @@ export function ProjectCollectionsScreen({ projectId }: { projectId: string }) {
             <CollectionCard
               collection={item}
               onPress={() =>
-                router.push(`/projects/${projectId}/collections/${item.public_id}` as Href)
+                router.push({
+                  pathname: '/projects/[projectId]/collections/[collectionId]',
+                  params: { projectId, collectionId: item.public_id },
+                })
               }
             />
           )}

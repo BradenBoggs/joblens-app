@@ -1,7 +1,13 @@
+import {
+  persistQueryClientRestore,
+  persistQueryClientSave,
+} from '@tanstack/react-query-persist-client';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 
 import { getStoredToken } from '@/features/auth/token-store';
+import { queryClient } from '@/lib/query-client';
+import { persistOptions } from '@/lib/query-persister';
 
 import { runUploadQueue } from './upload-queue';
 
@@ -15,7 +21,11 @@ const TASK_NAME = 'joblens-upload-queue';
 TaskManager.defineTask(TASK_NAME, async () => {
   try {
     if (await getStoredToken()) {
+      // Changes sent here update the saved copy of downloaded data, so it is read first and
+      // written back after: the app then opens with what was synced while it was closed.
+      await persistQueryClientRestore({ queryClient, ...persistOptions });
       await runUploadQueue();
+      await persistQueryClientSave({ queryClient, ...persistOptions });
     }
 
     return BackgroundTask.BackgroundTaskResult.Success;

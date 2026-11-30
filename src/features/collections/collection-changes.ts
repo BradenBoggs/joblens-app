@@ -1,35 +1,27 @@
 import * as Crypto from 'expo-crypto';
 
 import { localId } from '@/features/sync/change-plan';
-import { queueChange } from '@/features/sync/changes';
+import { queueChange, registerChangeHandler } from '@/features/sync/changes';
+import { projectKey } from '@/features/sync/use-project-query';
+import { queryClient } from '@/lib/query-client';
 
-import { saveLocalCollection } from './collection-cache';
-import type { MediaCollection } from './collections';
+import { collectionsKey, type MediaCollection } from './collections';
 
-/** Make a collection on this phone; it shows at once and is created on JobLens when there is signal. */
-export async function createCollection(projectId: string, name: string): Promise<MediaCollection> {
+/**
+ * Make a collection on this phone; it shows at once (see `pending-collections.ts`)
+ * and is created on JobLens when there is signal. Returns its phone id.
+ */
+export async function createCollection(projectId: string, name: string): Promise<string> {
   const creationKey = Crypto.randomUUID();
-  const now = new Date().toISOString();
-  const collection: MediaCollection = {
-    public_id: localId(creationKey),
-    name,
-    description: null,
-    is_shared: false,
-    media_count: 0,
-    created_at: now,
-    updated_at: now,
-    cover_urls: [],
-    waiting: true,
-  };
+  const phoneId = localId(creationKey);
 
-  await saveLocalCollection(projectId, collection);
   await queueChange('create_collection', projectId, {
-    local_id: collection.public_id,
+    local_id: phoneId,
     idempotency_key: creationKey,
     name,
   });
 
-  return collection;
+  return phoneId;
 }
 
 type AddListener = () => void;
@@ -61,4 +53,26 @@ export async function addToCollection(
     });
   }
   addListeners.forEach((listener) => listener());
+}
+
+/** Tell the change queue what the Collections feature does when its changes are sent. */
+export function registerCollectionChanges(): void {
+  registerChangeHandler('create_collection', {
+    // JobLens created a collection made on this phone: the saved list takes the server's copy.
+    async sent(change, response) {
+      const { data } = response as { data: MediaCollection };
+      queryClient.setQueryData<MediaCollection[]>(collectionsKey(change.project_id), (list) =>
+        list ? [...list.filter((item) => item.public_id !== data.public_id), data] : list,
+      );
+      void queryClient.invalidateQueries({ queryKey: projectKey(change.project_id, 'details') });
+
+      return { phoneId: change.payload.local_id, publicId: data.public_id };
+    },
+  });
+  registerChangeHandler('organize_media', {
+    // Photos were added: the collections' counts, covers and photos are downloaded again.
+    async sent(change) {
+      await queryClient.invalidateQueries({ queryKey: collectionsKey(change.project_id) });
+    },
+  });
 }
