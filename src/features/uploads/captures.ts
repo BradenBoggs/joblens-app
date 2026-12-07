@@ -37,6 +37,14 @@ export type Capture = {
   chat_message_id?: string | null;
   /** The `public_id` of the account that took it; only that account uploads it. Null on older rows. */
   account_id?: string | null;
+  /** A video's still frame on this phone; cleared once JobLens has it. */
+  poster_uri?: string | null;
+  /** A video's length, when the phone knows it. */
+  duration_ms?: number | null;
+  /** The pieces of a large video already sent, as JSON `[{ part_number, etag }]`. */
+  upload_parts?: string | null;
+  /** How much of the file has been sent, for the progress bar. */
+  bytes_sent?: number | null;
   updated_at: number;
 };
 
@@ -88,8 +96,8 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     `INSERT INTO captures (id, project_public_id, project_name, file_uri, filename, content_type, size,
       captured_at, latitude, longitude, location_accuracy, capture_source, idempotency_key, session_key,
       media_public_id, state, attempts, next_attempt_at, error, tag_ids, chat_client_key, chat_message_id,
-      account_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      account_id, poster_uri, duration_ms, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     capture.id,
     capture.project_public_id,
     capture.project_name,
@@ -113,6 +121,8 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     capture.chat_client_key ?? null,
     capture.chat_message_id ?? null,
     capture.account_id ?? currentAccount(),
+    capture.poster_uri ?? null,
+    capture.duration_ms ?? null,
     Date.now(),
   );
   notifyCapturesChanged();

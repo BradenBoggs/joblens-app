@@ -96,6 +96,14 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
     `);
   }
 
+  // Videos: the still frame made on the phone, the length, and the pieces of a large video
+  // already sent (a JSON list of { part_number, etag }), so an upload carries on where it stopped.
+  if (!has('poster_uri')) await db.execAsync('ALTER TABLE captures ADD COLUMN poster_uri TEXT');
+  if (!has('duration_ms'))
+    await db.execAsync('ALTER TABLE captures ADD COLUMN duration_ms INTEGER');
+  if (!has('upload_parts')) await db.execAsync('ALTER TABLE captures ADD COLUMN upload_parts TEXT');
+  if (!has('bytes_sent')) await db.execAsync('ALTER TABLE captures ADD COLUMN bytes_sent INTEGER');
+
   return db;
 }
 
