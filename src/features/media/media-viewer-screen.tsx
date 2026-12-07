@@ -16,6 +16,7 @@ import { colors, layout, shell, spacing } from '@/theme/tokens';
 import { initials, whenAndSource } from './media-facts';
 import type { MediaItem } from './project-media';
 import { useViewerMedia } from './use-viewer-media';
+import { useShowsOriginal } from '@/features/markup/show-original';
 
 type MediaViewerScreenProps = {
   projectId: string;
@@ -160,12 +161,14 @@ function GalleryPage({ item, active }: { item: MediaItem; active: boolean }) {
   const screen = useWindowDimensions();
   const aspectRatio = item.width && item.height ? item.width / item.height : 4 / 3;
   const size = fitContainer(aspectRatio, screen);
+  const showsOriginal = useShowsOriginal(item.public_id);
 
   if (item.kind === 'video' && active && item.current_url) {
     return <ViewerVideo url={item.current_url} size={size} />;
   }
 
-  const source = item.preview_url ?? item.thumbnail_url;
+  const source =
+    (showsOriginal ? item.original_preview_url : null) ?? item.preview_url ?? item.thumbnail_url;
 
   return source ? (
     <Image

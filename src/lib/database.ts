@@ -4,8 +4,8 @@ import * as SQLite from 'expo-sqlite';
 let database: Promise<SQLite.SQLiteDatabase> | null = null;
 
 /**
- * The phone's local database: every captured photo with its upload state, and the
- * changes (new projects, edits, collections) waiting to be sent. It is the source of
+ * The phone's local database: every captured photo with its upload state, the
+ * changes (new projects, edits, collections) and markup waiting to be sent. It is the source of
  * truth for work JobLens doesn't have yet. Downloaded data is saved by TanStack Query.
  */
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
@@ -52,6 +52,23 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
       next_attempt_at INTEGER NOT NULL DEFAULT 0,
       error TEXT,
       created_at INTEGER NOT NULL
+    );
+    -- Markup saved on this phone and not sent yet (version 9 in the phone app spec): one row
+    -- a photo. A photo that hasn't uploaded is known by its capture id until JobLens has it.
+    CREATE TABLE IF NOT EXISTS markup_saves (
+      id TEXT PRIMARY KEY NOT NULL,
+      project_public_id TEXT NOT NULL,
+      capture_id TEXT,
+      media_public_id TEXT,
+      annotation_data TEXT NOT NULL,
+      base_version INTEGER NOT NULL,
+      image_uri TEXT,
+      state TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      next_attempt_at INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      account_id TEXT,
+      updated_at INTEGER NOT NULL
     );
   `);
 
@@ -102,10 +119,14 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
 /** Remove every photo, change and saved detail on this phone, after the user confirms. */
 export async function clearLocalData(): Promise<void> {
   const db = await getDatabase();
-  await db.execAsync('DELETE FROM captures; DELETE FROM pending_changes; DELETE FROM meta;');
+  await db.execAsync(
+    'DELETE FROM captures; DELETE FROM pending_changes; DELETE FROM markup_saves; DELETE FROM meta;',
+  );
 
-  const captures = new Directory(Paths.document, 'captures');
-  if (captures.exists) {
-    captures.delete();
+  for (const name of ['captures', 'markup']) {
+    const directory = new Directory(Paths.document, name);
+    if (directory.exists) {
+      directory.delete();
+    }
   }
 }

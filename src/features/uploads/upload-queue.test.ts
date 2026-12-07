@@ -10,6 +10,7 @@ jest.mock('@/features/sync/changes', () => ({
   createdId: async (id: string) => id,
   queueChange: async () => undefined,
 }));
+jest.mock('@/features/markup/markup-queue', () => ({ runMarkupQueue: async () => undefined }));
 jest.mock('expo-network', () => ({
   NetworkStateType: { WIFI: 'WIFI' },
   getNetworkStateAsync: async () => ({

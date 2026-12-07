@@ -409,9 +409,15 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         <ActionButton icon="camera" label="Take photo" onPress={() => void takePhoto()} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${takenHere} taken. Close the camera to see them.`}
-          disabled={takenHere === 0}
-          onPress={close}
+          accessibilityLabel={`${takenHere} taken. Mark up the last one.`}
+          disabled={takenIds.length === 0}
+          // Markup opens on the photo just taken; ✓ there comes back here.
+          onPress={() =>
+            router.push({
+              pathname: '/projects/[projectId]/markup',
+              params: { projectId: project.public_id, photos: takenIds.join(',') },
+            })
+          }
           style={styles.counter}
         >
           {takenHere > 0 ? (
