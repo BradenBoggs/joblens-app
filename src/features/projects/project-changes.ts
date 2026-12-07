@@ -66,7 +66,7 @@ export function registerProjectChanges(): void {
       return { phoneId: change.project_id, publicId: created.public_id };
     },
     // A discarded new project leaves this phone with everything queued for it. Its photos stay
-    // on the Photo uploads page, marked as not uploaded, so none is lost without the member seeing it.
+    // on the Uploads page, marked as not uploaded, so none is lost without the member seeing it.
     async discarded(change) {
       const db = await getDatabase();
       await discardChangesFor(change.project_id);

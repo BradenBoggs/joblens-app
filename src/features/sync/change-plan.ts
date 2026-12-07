@@ -274,7 +274,7 @@ export function retryDelay(attempts: number): number {
   return Math.min(2 ** attempts * 1000, MAX_BACKOFF_MS);
 }
 
-/** A short line for the change on the Photo uploads page. */
+/** A short line for the change on the Uploads page. */
 export function describeChange(change: PendingChange, projectName: string | null): string {
   const where = projectName ? ` in ${projectName}` : '';
 

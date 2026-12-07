@@ -34,7 +34,7 @@ type ServerMedia = {
 /** The reason shown for a photo that waits because access to the workspace ended. */
 export const WAITING_FOR_ACCESS = 'Waiting for access to JobLens.';
 
-/** The reason shown for a photo whose project was deleted; Photo uploads offers Move for it. */
+/** The reason shown for a photo whose project was deleted; Uploads offers Move for it. */
 export const PROJECT_DELETED = 'Its project was deleted on JobLens.';
 
 /** A new upload starts with nothing sent. */

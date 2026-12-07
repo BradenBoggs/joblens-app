@@ -2,11 +2,12 @@ import { useCallback, useState } from 'react';
 
 import { useToast } from '@/components/toast';
 
-import { addPhotosFromLibrary, type CaptureProject } from './save-capture';
+import { mediaCount } from './media-count';
+import { addFromLibrary as pickFromLibrary, type CaptureProject } from './save-capture';
 
 /**
- * "Upload from library" for one project: opens the phone's photo picker and
- * says how many photos were added. `busy` is true while the picker is open.
+ * "Upload from library" for one project: opens the phone's picker for photos and
+ * videos and says how many were added. `busy` is true while the picker is open.
  */
 export function useAddFromLibrary(project: CaptureProject | null | undefined) {
   const toast = useToast();
@@ -17,16 +18,13 @@ export function useAddFromLibrary(project: CaptureProject | null | undefined) {
     setBusy(true);
 
     try {
-      const added = await addPhotosFromLibrary(project);
+      const added = mediaCount(await pickFromLibrary(project));
 
-      if (added > 0) {
-        toast({
-          title: added === 1 ? '1 photo added.' : `${added} photos added.`,
-          message: 'They upload when you have service.',
-        });
+      if (added) {
+        toast({ title: `${added} added.` });
       }
     } catch {
-      toast({ title: "Photos couldn't be added.", message: 'Try picking them again.' });
+      toast({ title: "Couldn't add them.", message: 'Try picking them again.' });
     } finally {
       setBusy(false);
     }

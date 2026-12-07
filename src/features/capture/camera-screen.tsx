@@ -12,28 +12,32 @@ import {
 } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
   type CameraRef,
+  CommonResolutions,
   type FlashMode,
+  type Recorder,
   useCameraDevice,
   useCameraPermission,
+  useMicrophonePermission,
   usePhotoOutput,
+  useVideoOutput,
 } from 'react-native-vision-camera';
 
 import { AppText } from '@/components/app-text';
 import { useToast } from '@/components/toast';
 import { ActionButton } from '@/components/shell/bottom-bar';
 import { CameraStatusPill } from '@/features/connection/connection-bar';
-import { CameraTagChip, ChipRow } from '@/features/tags/tag-chips';
-import { mostUsed } from '@/features/tags/tags';
 import { useTags } from '@/features/tags/use-tags';
 import { capturesQuery, pendingCountsByProjectQuery } from '@/features/uploads/captures';
 import { colors, layout, spacing } from '@/theme/tokens';
 
-import { type CaptureProject, LOW_STORAGE_BYTES, saveCapture } from './save-capture';
+import { mediaCount } from './media-count';
+import { RecordButton, RecordingTimer } from './record-button';
+import { type CaptureProject, LOW_STORAGE_BYTES, saveCapture, saveVideo } from './save-capture';
 import { useAddFromLibrary } from './use-add-from-library';
 import { activeLevel, type ZoomLevel, zoomLabel, zoomLevels } from './zoom-levels';
 
@@ -41,16 +45,17 @@ const flashModes: FlashMode[] = ['off', 'auto', 'on'];
 const flashIcons = { off: 'zap-off', auto: 'zap', on: 'zap' } as const;
 const flashLabels = { off: 'Flash off', auto: 'Flash automatic', on: 'Flash on' } as const;
 
+type Mode = 'photo' | 'video';
+
+/** The largest video the web accepts (10 GB); the recording stops there and is kept. */
+const MAX_VIDEO_BYTES = 10 * 1024 * 1024 * 1024;
+
 /** How many of the latest photos show in the pile. */
 const PILE_SIZE = 3;
 /** How fast a tap on a zoom button zooms. */
 const ZOOM_RATE = 4;
 /** How often the zoom buttons catch up with a pinch. */
 const ZOOM_READ_MS = 200;
-/** The tag row sits this far above the bottom of the screen, clear of the bottom bar. */
-const TAGS_ABOVE_BAR = 128;
-/** How many of the project's most-used tags the camera row offers after the ones that are on. */
-const CAMERA_TAGS = 12;
 const PILE_PHOTO = 52;
 /** The newest photo sits straight on top; the ones under it fan out. */
 const pileTilt = [
@@ -71,7 +76,10 @@ const lowStorageQuery = queryOptions({
   meta: { persist: false },
 });
 
-/** Full-screen photo capture for one project. Capture never waits for the network. */
+/**
+ * Full-screen photo and video capture for one project. Capture never waits for the network:
+ * each photo or video is saved on the phone and joins the upload queue.
+ */
 export function CameraScreen({ project }: { project: CaptureProject }) {
   const router = useRouter();
   const toast = useToast();
@@ -85,14 +93,25 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     [params.tags],
   );
   const { tags } = useTags(project.public_id);
+  const [mode, setMode] = useState<Mode>('photo');
   const [tagSheetOpen, setTagSheetOpen] = useState(false);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
+  const microphone = useMicrophonePermission();
   const photoOutput = usePhotoOutput({
     containerFormat: 'jpeg',
     qualityPrioritization: 'balanced',
   });
+  // 1080p MP4, which every browser plays (Braden, 2026-12-07). Sound only when the microphone is allowed.
+  const videoOutput = useVideoOutput({
+    targetResolution: CommonResolutions.FHD_16_9,
+    enableAudio: microphone.hasPermission,
+    fileType: 'mp4',
+  });
   const [flash, setFlash] = useState<FlashMode>('off');
+  const [light, setLight] = useState(false);
+  const recorder = useRef<Recorder | null>(null);
+  const [recordingSince, setRecordingSince] = useState<Date | null>(null);
   // All of the phone's back lenses as one camera, so zoom moves between them like the phone's own camera.
   const device = useCameraDevice('back', {
     physicalDevices: ['ultra-wide-angle', 'wide-angle', 'telephoto'],
@@ -100,7 +119,8 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   const camera = useRef<CameraRef>(null);
   const [levels, setLevels] = useState<ZoomLevel[]>([]);
   const [displayZoom, setDisplayZoom] = useState(1);
-  const [takenHere, setTakenHere] = useState(0);
+  const [takenHere, setTakenHere] = useState({ photos: 0, videos: 0 });
+  const takenCount = takenHere.photos + takenHere.videos;
   const [pile, setPile] = useState<string[]>([]);
   const { data: pendingCounts } = useQuery(pendingCountsByProjectQuery);
   const waiting = pendingCounts?.[project.public_id] ?? 0;
@@ -152,15 +172,6 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   const tagsOn = onIds
     .map((id) => tags?.find((tag) => tag.public_id === id))
     .filter((tag) => tag !== undefined);
-  const tagRow = [
-    ...tagsOn,
-    ...mostUsed((tags ?? []).filter((tag) => !onIds.includes(tag.public_id))).slice(0, CAMERA_TAGS),
-  ];
-
-  const toggleTag = (id: string) =>
-    router.setParams({
-      tags: (onIds.includes(id) ? onIds.filter((other) => other !== id) : [...onIds, id]).join(','),
-    });
 
   const openTagSheet = () => {
     setTagSheetOpen(true);
@@ -170,12 +181,13 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     });
   };
 
-  /** Close the camera; when tags were on, say what the new photos got. */
+  /** Close the camera; when tags were on, say what the new photos and videos got. */
   const close = () => {
-    if (takenHere > 0 && tagsOn.length > 0) {
+    if (recorder.current) return;
+    if (takenCount > 0 && tagsOn.length > 0) {
       const captures = takenIds.join(',');
       toast({
-        title: `${takenHere} ${takenHere === 1 ? 'photo' : 'photos'} added.`,
+        title: `${mediaCount(takenHere)} added.`,
         message: `Tagged ${tagsOn.map((tag) => tag.name).join(', ')}`,
         action: {
           label: 'Change',
@@ -225,7 +237,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   const takePhoto = useCallback(async () => {
     const started = Date.now();
     inFlight.current += 1;
-    setTakenHere((count) => count + 1);
+    setTakenHere((count) => ({ ...count, photos: count.photos + 1 }));
 
     try {
       const photo = await photoOutput.capturePhotoToFile(
@@ -237,7 +249,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
       setPile((current) => [uri, ...current].slice(0, PILE_SIZE));
       setError(null);
     } catch (captureError) {
-      setTakenHere((count) => count - 1);
+      setTakenHere((count) => ({ ...count, photos: count.photos - 1 }));
       setError(
         captureError instanceof Error ? captureError.message : 'The photo could not be saved.',
       );
@@ -245,6 +257,72 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
       inFlight.current -= 1;
     }
   }, [flash, onIds, photoOutput, project]);
+
+  /** Keep a finished recording: save it to the phone and queue it, like a photo. */
+  const keepVideo = useCallback(
+    async (filePath: string, startedAt: Date) => {
+      try {
+        const { id, posterUri } = await saveVideo(filePath, project, startedAt, onIds);
+        setTakenHere((count) => ({ ...count, videos: count.videos + 1 }));
+        setTakenIds((current) => [...current, id]);
+        if (posterUri) setPile((current) => [posterUri, ...current].slice(0, PILE_SIZE));
+        setError(null);
+      } catch (saveError) {
+        setError(saveError instanceof Error ? saveError.message : 'The video could not be saved.');
+      }
+    },
+    [onIds, project],
+  );
+
+  const startRecording = useCallback(async () => {
+    if (recorder.current) return;
+
+    try {
+      // iPhone records HEVC unless told otherwise; H.264 plays in every browser.
+      if (Platform.OS === 'ios') {
+        await videoOutput.setOutputSettings({ codec: 'h264' });
+      }
+      const next = await videoOutput.createRecorder({ maxFileSize: MAX_VIDEO_BYTES });
+      const startedAt = new Date();
+      recorder.current = next;
+      await next.startRecording(
+        (filePath) => {
+          recorder.current = null;
+          setRecordingSince(null);
+          void keepVideo(filePath, startedAt);
+        },
+        (recordError) => {
+          recorder.current = null;
+          setRecordingSince(null);
+          setError(recordError.message);
+        },
+      );
+      setRecordingSince(startedAt);
+    } catch (recordError) {
+      recorder.current = null;
+      setRecordingSince(null);
+      setError(recordError instanceof Error ? recordError.message : 'Recording could not start.');
+    }
+  }, [keepVideo, videoOutput]);
+
+  const stopRecording = useCallback(() => {
+    void recorder.current?.stopRecording().catch(() => undefined);
+  }, []);
+
+  // Leaving the app (a call, the home screen) stops the recording and keeps it.
+  useEffect(() => {
+    if (!appActive || !isFocused) stopRecording();
+  }, [appActive, isFocused, stopRecording]);
+
+  /** Switch between Photo and Video. Video asks for the microphone the first time. */
+  const switchMode = (next: Mode) => {
+    if (recordingSince || next === mode) return;
+    setMode(next);
+    setLight(false);
+    if (next === 'video' && !microphone.hasPermission && microphone.canRequestPermission) {
+      void microphone.requestPermission();
+    }
+  };
 
   // Ask Android again even when it was refused before: it shows the prompt if it still can,
   // and only when it can't does the member need the phone's settings.
@@ -291,63 +369,114 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         ref={camera}
         device={device ?? 'back'}
         isActive={cameraVisible && appActive}
-        outputs={[photoOutput]}
+        outputs={mode === 'photo' ? [photoOutput] : [videoOutput]}
+        torchMode={mode === 'video' && light ? 'on' : 'off'}
         enableNativeZoomGesture
         enableNativeTapToFocusGesture
         onError={(cameraError) => setError(cameraError.message)}
       />
 
       <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
-        <Pressable
-          accessibilityLabel="Close camera"
-          accessibilityRole="button"
-          onPress={close}
-          style={styles.barButton}
-        >
-          <Icon name="x" size={24} color={colors.background} />
-        </Pressable>
-        <View style={styles.title}>
-          <AppText variant="label" numberOfLines={1} style={styles.light}>
-            {project.name}
-          </AppText>
-          <AppText variant="caption" style={styles.lightMuted}>
-            {waiting > 0 ? `${waiting} waiting to upload` : 'All photos uploaded'}
-          </AppText>
-          {tagsOn.length > 0 ? (
-            <AppText variant="caption" numberOfLines={1} style={styles.light}>
-              Tagging {tagsOn.map((tag) => tag.name).join(', ')}
-            </AppText>
-          ) : null}
-          <CameraStatusPill />
-        </View>
-        <Pressable
-          accessibilityLabel={flashLabels[flash]}
-          accessibilityRole="button"
-          onPress={() => setFlash(flashModes[(flashModes.indexOf(flash) + 1) % flashModes.length])}
-          style={styles.barButton}
-        >
-          <Icon
-            name={flashIcons[flash]}
-            size={24}
-            color={colors.background}
-            filled={flash === 'on'}
-          />
-          {flash === 'auto' ? (
-            <AppText variant="micro" style={styles.flashAuto}>
-              A
-            </AppText>
-          ) : null}
-        </Pressable>
+        {recordingSince ? (
+          <>
+            <View style={styles.barButton} />
+            <View style={styles.title}>
+              <RecordingTimer since={recordingSince} />
+            </View>
+            <View style={styles.barButton} />
+          </>
+        ) : (
+          <>
+            <Pressable
+              accessibilityLabel="Close camera"
+              accessibilityRole="button"
+              onPress={close}
+              style={styles.barButton}
+            >
+              <Icon name="x" size={24} color={colors.background} />
+            </Pressable>
+            <View style={styles.title}>
+              <AppText variant="label" numberOfLines={1} style={styles.light}>
+                {project.name}
+              </AppText>
+              {waiting > 0 ? (
+                <AppText variant="caption" style={styles.lightMuted}>
+                  {waiting} waiting
+                </AppText>
+              ) : null}
+              <CameraStatusPill />
+            </View>
+            <Pressable
+              accessibilityLabel="Upload from library"
+              accessibilityRole="button"
+              onPress={() => void addFromLibrary()}
+              style={styles.barButton}
+            >
+              <Icon name="cloud-upload" size={24} color={colors.background} />
+            </Pressable>
+          </>
+        )}
       </View>
 
-      {(error || lowStorage) && (
+      {error || lowStorage ? (
         <View style={styles.notice}>
           <AppText variant="caption" style={styles.light}>
-            {error ??
-              'This phone is almost full. Photos waiting to upload are kept, but free up space soon.'}
+            {error ?? 'This phone is almost full. Free up space soon.'}
           </AppText>
         </View>
-      )}
+      ) : mode === 'video' && !microphone.hasPermission ? (
+        <View style={[styles.notice, styles.noticeRow]}>
+          <Icon name="mic-off" size={20} color={colors.background} />
+          <AppText variant="caption" style={[styles.light, styles.noticeText]}>
+            No sound. Microphone is off.
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void Linking.openSettings()}
+            style={styles.noticeButton}
+          >
+            <AppText variant="label" style={styles.light}>
+              Settings
+            </AppText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Flash for photos, a light that stays on for video; just above zoom. */}
+      <Pressable
+        accessibilityLabel={
+          mode === 'video' ? (light ? 'Light on' : 'Light off') : flashLabels[flash]
+        }
+        accessibilityRole="button"
+        onPress={() =>
+          mode === 'video'
+            ? setLight((on) => !on)
+            : setFlash(flashModes[(flashModes.indexOf(flash) + 1) % flashModes.length])
+        }
+        style={[styles.flash, { right: insets.right + spacing.md }]}
+      >
+        {mode === 'video' ? (
+          <Icon
+            name={light ? 'flashlight' : 'flashlight-off'}
+            size={22}
+            color={colors.background}
+          />
+        ) : (
+          <>
+            <Icon
+              name={flashIcons[flash]}
+              size={22}
+              color={colors.background}
+              filled={flash === 'on'}
+            />
+            {flash === 'auto' ? (
+              <AppText variant="micro" style={styles.flashAuto}>
+                A
+              </AppText>
+            ) : null}
+          </>
+        )}
+      </Pressable>
 
       {levels.length > 1 ? (
         // A slim column on the right edge, widest lens at the bottom, so the tag row can sit by the shutter.
@@ -378,62 +507,93 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         </View>
       ) : null}
 
-      <View style={[styles.tagRow, { bottom: insets.bottom + TAGS_ABOVE_BAR }]}>
-        <ChipRow inset={spacing.lg}>
-          <CameraTagChip label="Tags" state="tags" onPress={openTagSheet} />
-          {tagRow.map((tag) => (
-            <CameraTagChip
-              key={tag.public_id}
-              label={tag.name}
-              state={onIds.includes(tag.public_id) ? 'on' : 'off'}
-              onPress={() => toggleTag(tag.public_id)}
-            />
-          ))}
-        </ChipRow>
-      </View>
-
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.lg }]}>
-        <Pressable
-          accessibilityLabel="Upload from library"
-          accessibilityRole="button"
-          onPress={() => void addFromLibrary()}
-          style={styles.counter}
-        >
-          <View style={styles.iconButton}>
-            <Icon name="images" size={22} color={colors.background} />
-          </View>
-          <AppText variant="caption" style={styles.lightMuted}>
-            Library
-          </AppText>
-        </Pressable>
-        <ActionButton icon="camera" label="Take photo" onPress={() => void takePhoto()} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${takenHere} taken. Close the camera to see them.`}
-          disabled={takenHere === 0}
-          onPress={close}
-          style={styles.counter}
-        >
-          {takenHere > 0 ? (
-            <View style={styles.pile}>
-              {pile
-                .map((uri, index) => (
-                  <Image
-                    key={uri}
-                    source={{ uri }}
-                    style={[styles.pileImage, pileTilt[index]]}
-                    accessibilityIgnoresInvertColors
-                  />
-                ))
-                .reverse()}
-              <View style={styles.pileCount}>
-                <AppText variant="micro" style={styles.pileCountText}>
-                  {takenHere}
+        {recordingSince ? null : (
+          <View
+            style={styles.modes}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Camera mode"
+          >
+            {(['video', 'photo'] as const).map((option) => (
+              <Pressable
+                key={option}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: mode === option }}
+                hitSlop={8}
+                onPress={() => switchMode(option)}
+              >
+                <AppText variant="label" style={mode === option ? styles.modeOn : styles.mode}>
+                  {option === 'video' ? 'VIDEO' : 'PHOTO'}
                 </AppText>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        <View style={styles.bottomRow}>
+          {recordingSince ? (
+            <View style={styles.counter} />
+          ) : (
+            <Pressable
+              accessibilityLabel={tagsOn.length > 0 ? `Tags, ${tagsOn.length} on` : 'Tags'}
+              accessibilityRole="button"
+              onPress={openTagSheet}
+              style={styles.counter}
+            >
+              <View style={styles.iconButton}>
+                <Icon name="tag" size={22} color={colors.background} />
+                {tagsOn.length > 0 ? (
+                  <View style={styles.badge}>
+                    <AppText variant="micro" style={styles.badgeText}>
+                      {tagsOn.length}
+                    </AppText>
+                  </View>
+                ) : null}
               </View>
-            </View>
-          ) : null}
-        </Pressable>
+              <AppText variant="caption" style={styles.lightMuted}>
+                Tags
+              </AppText>
+            </Pressable>
+          )}
+          {mode === 'photo' ? (
+            <ActionButton icon="camera" label="Take photo" onPress={() => void takePhoto()} />
+          ) : (
+            <RecordButton
+              recording={recordingSince !== null}
+              onPress={() => (recordingSince ? stopRecording() : void startRecording())}
+            />
+          )}
+          {recordingSince ? (
+            <View style={styles.counter} />
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${mediaCount(takenHere)} taken. Close the camera to see them.`}
+              disabled={takenCount === 0}
+              onPress={close}
+              style={styles.counter}
+            >
+              {takenCount > 0 ? (
+                <View style={styles.pile}>
+                  {pile
+                    .map((uri, index) => (
+                      <Image
+                        key={uri}
+                        source={{ uri }}
+                        style={[styles.pileImage, pileTilt[index]]}
+                        accessibilityIgnoresInvertColors
+                      />
+                    ))
+                    .reverse()}
+                  <View style={styles.pileCount}>
+                    <AppText variant="micro" style={styles.pileCountText}>
+                      {takenCount}
+                    </AppText>
+                  </View>
+                </View>
+              ) : null}
+            </Pressable>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -479,16 +639,54 @@ const styles = StyleSheet.create({
     borderRadius: layout.radius,
     backgroundColor: 'rgba(16, 24, 40, 0.8)',
   },
+  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  noticeText: { flex: 1 },
+  noticeButton: {
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: layout.radius,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
   bottomBar: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    backgroundColor: 'rgba(16, 24, 40, 0.55)',
+  },
+  bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
+  },
+  modes: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl },
+  mode: { color: '#D0D5DD', letterSpacing: 1 },
+  modeOn: { color: '#FFB48A', letterSpacing: 1 },
+  badge: {
+    position: 'absolute',
+    top: -8,
+    right: -10,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  },
+  badgeText: { color: colors.text, fontWeight: '700' },
+  flash: {
+    position: 'absolute',
+    top: '24%',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: 'rgba(16, 24, 40, 0.55)',
   },
   counter: { width: 88, alignItems: 'center', gap: spacing.xs },
@@ -499,7 +697,6 @@ const styles = StyleSheet.create({
     color: colors.background,
     fontWeight: '700',
   },
-  tagRow: { position: 'absolute', left: spacing.lg, right: spacing.lg },
   zoom: {
     position: 'absolute',
     top: '38%',

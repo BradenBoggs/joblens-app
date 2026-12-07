@@ -60,9 +60,9 @@ Things that belong to the whole app stay in the same place at both levels. The n
 
 Projects are listed as `ProjectCard`s, in the style of the web app's phone-width project card: preview square, name with an Open or Closed tag, address, and when it last changed. The preview square shows the project's newest photo (the web card's rule) and the meta line its photo count; offline or when the photo's address has expired it falls back to the placeholder icon.
 
-The offline bar (`ConnectionBar`, Figma "App/Connection bar") sits under the top bar of every page and opens Photo uploads. Short confirmations use one toast (`useToast`, Figma "App/Toast"), never a dialog.
+The offline bar (`ConnectionBar`, Figma "App/Connection bar") sits under the top bar of every page and opens Uploads. Short confirmations use one toast (`useToast`, Figma "App/Toast"), never a dialog.
 
-Uploading is a status, not a place, so it has no tab. `UploadNotice` shows how many photos are still on the phone, on Home when any are waiting and always on Account, and opens the Photo uploads page.
+Uploading is a status, not a place, so it has no tab. `UploadNotice` shows how many photos are still on the phone, on Home when any are waiting and always on Account, and opens the Uploads page.
 
 Keep navigation visible and predictable. Do not add a top-level tab for every planned project feature. The project detail structure can grow when those workflows are implemented.
 
