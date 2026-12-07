@@ -271,7 +271,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           onPress={() => void askForCamera()}
           style={styles.permissionButton}
         >
-          <AppText variant="label">
+          <AppText variant="label" style={styles.permissionButtonText}>
             {canRequestPermission ? 'Allow camera' : 'Open Settings'}
           </AppText>
         </Pressable>
@@ -554,4 +554,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  permissionButtonText: { color: colors.onBrand },
 });

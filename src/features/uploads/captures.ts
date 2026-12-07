@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
+import { currentAccount, ownRowsSql } from '@/lib/access';
 import { getDatabase } from '@/lib/database';
 import { queryClient } from '@/lib/query-client';
 
@@ -34,6 +35,8 @@ export type Capture = {
   chat_client_key?: string | null;
   /** The chat message it uploads into, once JobLens has the message. */
   chat_message_id?: string | null;
+  /** The `public_id` of the account that took it; only that account uploads it. Null on older rows. */
+  account_id?: string | null;
   updated_at: number;
 };
 
@@ -85,8 +88,8 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     `INSERT INTO captures (id, project_public_id, project_name, file_uri, filename, content_type, size,
       captured_at, latitude, longitude, location_accuracy, capture_source, idempotency_key, session_key,
       media_public_id, state, attempts, next_attempt_at, error, tag_ids, chat_client_key, chat_message_id,
-      updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      account_id, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     capture.id,
     capture.project_public_id,
     capture.project_name,
@@ -109,6 +112,7 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     capture.tag_ids ?? null,
     capture.chat_client_key ?? null,
     capture.chat_message_id ?? null,
+    capture.account_id ?? currentAccount(),
     Date.now(),
   );
   notifyCapturesChanged();
@@ -151,22 +155,27 @@ export async function listCaptures(): Promise<Capture[]> {
   );
 }
 
-/** Photos not yet accepted by the server, per project. */
+/** The signed-in account's photos not yet accepted by the server, per project. */
 export async function pendingCountsByProject(): Promise<Record<string, number>> {
   const db = await getDatabase();
+  const own = ownRowsSql();
   const rows = await db.getAllAsync<{ project_public_id: string; count: number }>(
     `SELECT project_public_id, COUNT(*) AS count FROM captures
-     WHERE state IN ('waiting', 'uploading', 'checking', 'rejected')
+     WHERE state IN ('waiting', 'uploading', 'checking', 'rejected') AND ${own.where}
      GROUP BY project_public_id`,
+    ...own.params,
   );
 
   return Object.fromEntries(rows.map((row) => [row.project_public_id, row.count]));
 }
 
+/** How many of the signed-in account's photos JobLens has not accepted yet. */
 export async function pendingCount(): Promise<number> {
   const db = await getDatabase();
+  const own = ownRowsSql();
   const row = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(*) AS count FROM captures WHERE state IN ('waiting', 'uploading', 'checking', 'rejected')`,
+    `SELECT COUNT(*) AS count FROM captures WHERE state IN ('waiting', 'uploading', 'checking', 'rejected') AND ${own.where}`,
+    ...own.params,
   );
 
   return row?.count ?? 0;

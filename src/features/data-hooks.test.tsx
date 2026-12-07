@@ -123,17 +123,20 @@ describe('useProject', () => {
     expect(result.current.project?.name).toBe('Miller kitchen');
   });
 
-  it('keeps the project open from its list row when the server has no details (404)', async () => {
+  it('says a project was deleted when JobLens no longer has it (404), and drops it from the list', async () => {
     server({
       '/projects': { data: [kitchen], next_cursor: null },
       '/projects/prj_1': new ApiError('Not found.', 404),
     });
 
-    const { result } = await renderHook(() => useProject('prj_1'), { wrapper: QueryWrapper });
+    const { result } = await renderHook(
+      () => ({ project: useProject('prj_1'), list: useProjects() }),
+      { wrapper: QueryWrapper },
+    );
 
-    await waitFor(() => expect(result.current.notice).toMatch(/couldn't be loaded/));
-    expect(result.current.project?.name).toBe('Miller kitchen');
-    expect(result.current.details).toBeNull();
+    await waitFor(() => expect(result.current.project.deleted).toBe(true));
+    expect(result.current.project.notice).toBeNull();
+    await waitFor(() => expect(result.current.list.projects).toEqual([]));
   });
 
   it('downloads nothing for a project made on this phone, and says it is waiting', async () => {

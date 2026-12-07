@@ -48,7 +48,7 @@ export function ProjectShell({
 }: ProjectShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { project, projectId } = useCurrentProject();
+  const { project, deleted, projectId } = useCurrentProject();
   const hasChat = useHasChat();
   const unread = useChatUnread(projectId);
   // Back leaves the project, whichever section is open. A pushed page goes back to the section.
@@ -70,6 +70,19 @@ export function ProjectShell({
       params: { projectId: createdId },
     });
   }, [createdId, pathname, projectId, router]);
+
+  if (deleted) {
+    return (
+      <AppShell topBar={<PageTopBar title={project?.name ?? 'Project'} onBack={leave} />}>
+        <EmptyState
+          icon="trash-2"
+          title="This project was deleted"
+          description="Someone in your company deleted it while you had it open. Ask your company admin if you need it back."
+          action={<NavigationButton href="/projects" label="Back to projects" replace />}
+        />
+      </AppShell>
+    );
+  }
 
   if (project === undefined) {
     return (

@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import * as Network from 'expo-network';
 
+import { currentAccount, ownRowsSql, stillHasAccess } from '@/lib/access';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
 import { queryClient } from '@/lib/query-client';
@@ -95,12 +96,13 @@ export async function queueChange<K extends ChangeKind>(
 ): Promise<void> {
   const db = await getDatabase();
   await db.runAsync(
-    `INSERT INTO pending_changes (id, kind, project_id, payload, state, created_at) VALUES (?, ?, ?, ?, 'waiting', ?)`,
+    `INSERT INTO pending_changes (id, kind, project_id, payload, state, created_at, account_id) VALUES (?, ?, ?, ?, 'waiting', ?, ?)`,
     Crypto.randomUUID(),
     kind,
     projectId,
     JSON.stringify(payload),
     Date.now(),
+    currentAccount(),
   );
   notify();
   void runChanges();
@@ -139,8 +141,20 @@ async function processChanges(): Promise<void> {
   );
   created.forEach((row) => idMap.set(row.key.slice('created:'.length), row.value));
 
+  const own = ownRowsSql();
+  const ownIds = new Set(
+    (
+      await db.getAllAsync<{ id: string }>(
+        `SELECT id FROM pending_changes WHERE ${own.where}`,
+        ...own.params,
+      )
+    ).map((row) => row.id),
+  );
+
   for (const change of await listChanges()) {
     if (change.state === 'failed') continue;
+    // Another account's changes wait until that account signs in on this phone.
+    if (!ownIds.has(change.id)) continue;
     if (change.next_attempt_at > Date.now()) return;
 
     const request = requestFor(change, (id) => idMap.get(id) ?? null);
@@ -160,7 +174,10 @@ async function processChanges(): Promise<void> {
       await db.runAsync('DELETE FROM pending_changes WHERE id = ?', change.id);
       notify();
     } catch (error) {
-      const outcome = outcomeFor(error);
+      // A 403 because access ended (not because of this change) keeps it waiting.
+      const accessEnded =
+        error instanceof ApiError && error.status === 403 && !(await stillHasAccess());
+      const outcome = accessEnded ? 'stop' : outcomeFor(error);
       if (outcome === 'failed') {
         await markFailed(change, failureMessage(error));
         continue;
@@ -172,7 +189,11 @@ async function processChanges(): Promise<void> {
         `UPDATE pending_changes SET state = 'waiting', attempts = ?, next_attempt_at = ?, error = ? WHERE id = ?`,
         attempts,
         outcome === 'stop' || attempts === change.attempts ? 0 : Date.now() + retryDelay(attempts),
-        outcome === 'stop' ? 'Sign in again to send this change.' : 'Waiting for a connection.',
+        accessEnded
+          ? 'Waiting for access to JobLens.'
+          : outcome === 'stop'
+            ? 'Sign in again to send this change.'
+            : 'Waiting for a connection.',
         change.id,
       );
       notify();
