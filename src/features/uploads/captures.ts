@@ -35,6 +35,8 @@ export type Capture = {
   chat_client_key?: string | null;
   /** The chat message it uploads into, once JobLens has the message. */
   chat_message_id?: string | null;
+  /** Set when the photo was taken for a checklist item: JobLens attaches it to that item once accepted. */
+  checklist_item_id?: string | null;
   /** The `public_id` of the account that took it; only that account uploads it. Null on older rows. */
   account_id?: string | null;
   updated_at: number;
@@ -88,8 +90,8 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     `INSERT INTO captures (id, project_public_id, project_name, file_uri, filename, content_type, size,
       captured_at, latitude, longitude, location_accuracy, capture_source, idempotency_key, session_key,
       media_public_id, state, attempts, next_attempt_at, error, tag_ids, chat_client_key, chat_message_id,
-      account_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      checklist_item_id, account_id, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     capture.id,
     capture.project_public_id,
     capture.project_name,
@@ -112,6 +114,7 @@ export async function insertCapture(capture: Omit<Capture, 'updated_at'>): Promi
     capture.tag_ids ?? null,
     capture.chat_client_key ?? null,
     capture.chat_message_id ?? null,
+    capture.checklist_item_id ?? null,
     capture.account_id ?? currentAccount(),
     Date.now(),
   );

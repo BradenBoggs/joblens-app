@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { ToastProvider } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
 import { registerChatChanges } from '@/features/chat/chat-changes';
+import { registerChecklistChanges } from '@/features/checklists/checklist-changes';
 import { registerCollectionChanges } from '@/features/collections/collection-changes';
 import { registerTagChanges } from '@/features/tags/tag-changes';
 import { registerNotificationChanges } from '@/features/notifications/notification-changes';
@@ -33,6 +34,7 @@ registerCollectionChanges();
 registerTagChanges();
 registerChatChanges();
 registerNotificationChanges();
+registerChecklistChanges();
 
 const theme = {
   ...DefaultTheme,
@@ -115,6 +117,30 @@ function AppNavigator() {
         <Stack.Screen name="projects/[projectId]/camera-tags" options={sheetOptions} />
         <Stack.Screen name="projects/[projectId]/tags/index" options={sheetOptions} />
         <Stack.Screen name="projects/[projectId]/tags/apply" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/checklists/new" options={sheetOptions} />
+        <Stack.Screen name="projects/[projectId]/checklists/[checklistId]/index" />
+        <Stack.Screen
+          name="projects/[projectId]/checklists/[checklistId]/menu"
+          options={sheetOptions}
+        />
+        <Stack.Screen
+          name="projects/[projectId]/checklists/[checklistId]/save-template"
+          options={sheetOptions}
+        />
+        <Stack.Screen
+          name="projects/[projectId]/checklists/[checklistId]/items/[itemId]/index"
+          options={{ ...sheetOptions, sheetAllowedDetents: [0.9] }}
+        />
+        <Stack.Screen
+          name="projects/[projectId]/checklists/[checklistId]/items/[itemId]/not-applicable"
+          options={sheetOptions}
+        />
+        <Stack.Screen
+          name="projects/[projectId]/checklists/[checklistId]/items/[itemId]/photos"
+          options={{ presentation: 'fullScreenModal' }}
+        />
+        <Stack.Screen name="checklist-builder" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="checklist-templates" />
         <Stack.Screen
           name="projects/[projectId]/camera"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}

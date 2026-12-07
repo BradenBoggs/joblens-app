@@ -40,8 +40,12 @@ export function projectSectionAt(pathname: string, projectId: string): Section['
   const sections = [collections, checklists, more];
 
   return (
-    sections.find((section) => pathname === section.pathname.replace('[projectId]', projectId))
-      ?.pathname ?? media.pathname
+    sections.find((section) => {
+      const address = section.pathname.replace('[projectId]', projectId);
+
+      // A page inside a section, such as one checklist, keeps its section's tab.
+      return pathname === address || pathname.startsWith(`${address}/`);
+    })?.pathname ?? media.pathname
   );
 }
 

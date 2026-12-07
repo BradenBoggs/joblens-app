@@ -30,6 +30,7 @@ export async function saveCapture(
   project: CaptureProject,
   capturedAt: Date,
   tagIds: string[] = [],
+  checklistItemId: string | null = null,
 ): Promise<{ id: string; uri: string }> {
   const id = Crypto.randomUUID();
   const filename = `IMG_${capturedAt
@@ -54,6 +55,7 @@ export async function saveCapture(
     location,
     source: 'phone_camera',
     tagIds,
+    checklistItemId,
   });
 
   void runUploadQueue();
@@ -74,6 +76,8 @@ type QueuedPhoto = {
   tagIds?: string[];
   /** The chat message the photo was sent in, when it was. */
   chatClientKey?: string;
+  /** The checklist item the photo was taken for, when it was. */
+  checklistItemId?: string | null;
 };
 
 /** Put a photo that is already in the app's storage on the upload queue. */
@@ -101,6 +105,7 @@ async function queueCapture(photo: QueuedPhoto): Promise<void> {
     tag_ids: photo.tagIds && photo.tagIds.length > 0 ? JSON.stringify(photo.tagIds) : null,
     chat_client_key: photo.chatClientKey ?? null,
     chat_message_id: null,
+    checklist_item_id: photo.checklistItemId ?? null,
   });
 }
 

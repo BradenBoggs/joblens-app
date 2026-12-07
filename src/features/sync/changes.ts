@@ -32,6 +32,11 @@ export type ChangeHandler<K extends ChangeKind> = {
   sent?: (change: PendingChange<K>, response: unknown) => Promise<CreatedRecord | void>;
   /** The member discarded a change JobLens refused. */
   discarded?: (change: PendingChange<K>) => Promise<void>;
+  /**
+   * Called just before sending. Return the change to send (its payload may be brought up to
+   * date), or null to hold it and everything queued after it until the next run.
+   */
+  prepare?: (change: PendingChange<K>) => Promise<PendingChange<K> | null>;
 };
 
 const handlers: { [K in ChangeKind]?: ChangeHandler<K> } = {};
@@ -157,7 +162,12 @@ async function processChanges(): Promise<void> {
     if (!ownIds.has(change.id)) continue;
     if (change.next_attempt_at > Date.now()) return;
 
-    const request = requestFor(change, (id) => idMap.get(id) ?? null);
+    const handler = handlerFor(change);
+    const prepared = handler?.prepare ? await handler.prepare(change) : change;
+    // Something it needs first, such as a photo, is still on its way.
+    if (!prepared) return;
+
+    const request = requestFor(prepared, (id) => idMap.get(id) ?? null);
     if (!request) {
       // What it belongs to was never created on JobLens, so it can't be sent.
       await markFailed(change, 'What this change belongs to could not be created on JobLens.');

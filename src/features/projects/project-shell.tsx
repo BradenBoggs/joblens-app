@@ -28,12 +28,14 @@ type ProjectShellProps = PropsWithChildren<{
    * button, and back returns to the page underneath instead of leaving the project.
    */
   pushed?: boolean;
+  /** The section's own top bar button, before chat and the bell, such as New checklist. */
+  action?: ReactNode;
 }>;
 
 /**
  * The shell for every section of a project: back and the project's name on the
  * left, the chat button (with a dot for unread messages) and the bell on the right,
- * the same on every section (a section's own action, such as Upload, sits in the page),
+ * the same on every section (a section's own action sits in the page, except New checklist's +, Braden Dec 7),
  * the project bar below. It also covers the two states every
  * section shares: still loading, and a project that is no longer on the phone.
  */
@@ -44,6 +46,7 @@ export function ProjectShell({
   topBar,
   bottomBar,
   pushed = false,
+  action,
   children,
 }: ProjectShellProps) {
   const router = useRouter();
@@ -119,6 +122,7 @@ export function ProjectShell({
             titleAlign="start"
             actions={
               <>
+                {action}
                 {hasChat && !pushed ? (
                   <TopBarButton
                     icon="messages-square"

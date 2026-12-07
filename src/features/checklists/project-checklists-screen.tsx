@@ -1,214 +1,95 @@
-import { Icon, type IconName } from '@/components/icon';
-import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { useRouter } from 'expo-router';
+import { RefreshControl, StyleSheet } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
+import { SmallGap, useListEdge } from '@/components/list-layout';
+import { TopBarButton } from '@/components/shell/top-bar';
 import { SkeletonCards } from '@/components/skeleton';
 import { useCurrentProject } from '@/features/projects/project-context';
 import { ProjectShell } from '@/features/projects/project-shell';
-import { colors, layout, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
-import type { Checklist, ChecklistItem } from './project-checklists';
+import { ChecklistCard } from './checklist-parts';
 import { useProjectChecklists } from './use-project-checklists';
 
 /**
- * A project's Checklists section: each checklist with its progress, opening
- * to show its items. Reading only for now; answering items comes next.
+ * A project's Checklists tab: one card per checklist, most recently updated first.
+ * A card opens the checklist's own page; + in the top bar starts a new one.
  */
 export function ProjectChecklistsScreen() {
+  const router = useRouter();
+  const edge = useListEdge();
   const { projectId } = useCurrentProject();
   const { checklists, refreshing, notice, refresh } = useProjectChecklists(projectId);
-  const [open, setOpen] = useState<string | null>(null);
+  const startNew = () =>
+    router.push({ pathname: '/projects/[projectId]/checklists/new', params: { projectId } });
 
   return (
-    <ProjectShell section="Checklists" skeleton={<SkeletonCards count={3} />} scroll={false}>
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
-      >
-        {notice ? (
-          <AppText variant="caption" muted accessibilityLiveRegion="polite">
-            {notice}
-          </AppText>
-        ) : null}
-
-        {checklists === undefined ? (
-          <SkeletonCards count={3} />
-        ) : checklists === null ? (
-          <EmptyState
-            icon="clipboard-check"
-            title="Checklists couldn't be loaded"
-            description="Pull down to try again when you have a connection."
-          />
-        ) : checklists.length === 0 ? (
-          <EmptyState
-            icon="clipboard-check"
-            title="No checklists yet"
-            description="Checklists are added to a project in JobLens on the web."
-          />
-        ) : (
-          <>
-            {checklists.map((checklist) => (
-              <ChecklistCard
-                key={checklist.public_id}
-                checklist={checklist}
-                open={open === checklist.public_id}
-                onToggle={() =>
-                  setOpen((current) =>
-                    current === checklist.public_id ? null : checklist.public_id,
-                  )
-                }
-              />
-            ))}
-            <AppText variant="caption" muted style={styles.footnote}>
-              You can read checklists here. Answer them in JobLens on the web for now.
-            </AppText>
-          </>
-        )}
-      </ScrollView>
+    <ProjectShell
+      section="Checklists"
+      skeleton={<SkeletonCards count={3} />}
+      scroll={false}
+      action={<TopBarButton icon="plus" label="New checklist" onPress={startNew} />}
+    >
+      {checklists === undefined ? (
+        <SkeletonCards count={3} />
+      ) : checklists === null ? (
+        <EmptyState
+          icon="clipboard-check"
+          title="Checklists couldn't be loaded"
+          description="Pull down to try again when you have a connection."
+        />
+      ) : (
+        <FlashList
+          data={checklists}
+          keyExtractor={(checklist) => checklist.public_id}
+          contentContainerStyle={{
+            paddingHorizontal: edge,
+            paddingTop: spacing.lg,
+            paddingBottom: spacing.xxl,
+          }}
+          ItemSeparatorComponent={SmallGap}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
+          }
+          ListHeaderComponent={
+            notice ? (
+              <AppText
+                variant="caption"
+                muted
+                accessibilityLiveRegion="polite"
+                style={styles.notice}
+              >
+                {notice}
+              </AppText>
+            ) : null
+          }
+          ListEmptyComponent={
+            <EmptyState
+              icon="clipboard-check"
+              title="No checklists yet"
+              description="Tap + to start one."
+            />
+          }
+          renderItem={({ item: checklist }) => (
+            <ChecklistCard
+              checklist={checklist}
+              onPress={() =>
+                router.push({
+                  pathname: '/projects/[projectId]/checklists/[checklistId]',
+                  params: { projectId, checklistId: checklist.public_id },
+                })
+              }
+            />
+          )}
+        />
+      )}
     </ProjectShell>
   );
 }
 
-function ChecklistCard({
-  checklist,
-  open,
-  onToggle,
-}: {
-  checklist: Checklist;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const total = checklist.items.length;
-  const addressed = checklist.counts.completed + checklist.counts.not_applicable;
-  const progress = total > 0 ? addressed / total : 0;
-
-  return (
-    <View style={styles.card}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${checklist.name}, ${addressed} of ${total} done`}
-        onPress={onToggle}
-        style={({ pressed }) => [styles.cardHeader, pressed && styles.pressed]}
-      >
-        <View style={styles.cardText}>
-          <AppText variant="barTitle">{checklist.name}</AppText>
-          {checklist.description ? (
-            <AppText variant="caption" muted numberOfLines={open ? undefined : 2}>
-              {checklist.description}
-            </AppText>
-          ) : null}
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
-          </View>
-          <AppText variant="caption" muted>
-            {addressed} of {total} done
-          </AppText>
-        </View>
-        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
-      </Pressable>
-
-      {open
-        ? checklist.items.map((item) => <ChecklistItemRow key={item.public_id} item={item} />)
-        : null}
-    </View>
-  );
-}
-
-const stateIcons: Record<ChecklistItem['state'], { name: IconName; color: string; label: string }> =
-  {
-    open: { name: 'circle', color: colors.placeholder, label: 'To do' },
-    completed: { name: 'circle-check', color: colors.successText, label: 'Done' },
-    not_applicable: { name: 'circle-minus', color: colors.muted, label: 'Not applicable' },
-  };
-
-function ChecklistItemRow({ item }: { item: ChecklistItem }) {
-  const state = stateIcons[item.state] ?? stateIcons.open;
-  const note = item.state === 'not_applicable' ? item.not_applicable_reason : item.response_note;
-  const addressed = [
-    item.addressed_by,
-    item.addressed_at ? new Date(item.addressed_at).toLocaleDateString() : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  return (
-    <View style={styles.item} accessible accessibilityLabel={`${state.label}: ${item.title}`}>
-      <Icon name={state.name} size={22} color={state.color} />
-      <View style={styles.itemText}>
-        <AppText variant="label">{item.title}</AppText>
-        {item.instructions ? (
-          <AppText variant="caption" muted>
-            {item.instructions}
-          </AppText>
-        ) : null}
-        {item.photo_required || item.photo_count > 0 ? (
-          <View style={styles.photoLine}>
-            <Icon name="camera" size={14} color={colors.muted} />
-            <AppText variant="caption" muted>
-              {item.photo_count > 0
-                ? `${item.photo_count} ${item.photo_count === 1 ? 'photo' : 'photos'}`
-                : 'Photo required'}
-            </AppText>
-          </View>
-        ) : null}
-        {note ? <AppText variant="caption">{note}</AppText> : null}
-        {addressed && item.state !== 'open' ? (
-          <AppText variant="caption" muted>
-            {state.label} · {addressed}
-          </AppText>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.md,
-    width: '100%',
-    maxWidth: layout.contentWidth,
-    alignSelf: 'center',
-  },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: layout.radius,
-    overflow: 'hidden',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    minHeight: layout.touchTarget,
-  },
-  pressed: { backgroundColor: colors.surface },
-  cardText: { flex: 1, gap: spacing.xs },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.surface,
-    marginTop: spacing.xs,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: 3, backgroundColor: colors.successText },
-  item: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  itemText: { flex: 1, gap: 2 },
-  photoLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  footnote: { textAlign: 'center', paddingTop: spacing.sm },
+  notice: { paddingBottom: spacing.md },
 });

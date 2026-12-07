@@ -79,7 +79,9 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
   const isFocused = useIsFocused();
   // The tags that are on live in the address, so the tag sheet can hand back a choice
   // and closing the camera turns them all off.
-  const params = useLocalSearchParams<{ tags?: string }>();
+  // Opened from a checklist item: every photo is attached to that item once JobLens has it.
+  const params = useLocalSearchParams<{ tags?: string; item?: string; itemTitle?: string }>();
+  const checklistItemId = params.item ?? null;
   const onIds = useMemo(
     () => (params.tags ? params.tags.split(',').filter(Boolean) : []),
     [params.tags],
@@ -232,7 +234,13 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
         { flashMode: flash, enableShutterSound: true },
         {},
       );
-      const { id, uri } = await saveCapture(photo.filePath, project, new Date(started), onIds);
+      const { id, uri } = await saveCapture(
+        photo.filePath,
+        project,
+        new Date(started),
+        onIds,
+        checklistItemId,
+      );
       setTakenIds((current) => [...current, id]);
       setPile((current) => [uri, ...current].slice(0, PILE_SIZE));
       setError(null);
@@ -244,7 +252,7 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
     } finally {
       inFlight.current -= 1;
     }
-  }, [flash, onIds, photoOutput, project]);
+  }, [checklistItemId, flash, onIds, photoOutput, project]);
 
   // Ask Android again even when it was refused before: it shows the prompt if it still can,
   // and only when it can't does the member need the phone's settings.
@@ -310,9 +318,21 @@ export function CameraScreen({ project }: { project: CaptureProject }) {
           <AppText variant="label" numberOfLines={1} style={styles.light}>
             {project.name}
           </AppText>
-          <AppText variant="caption" style={styles.lightMuted}>
-            {waiting > 0 ? `${waiting} waiting to upload` : 'All photos uploaded'}
-          </AppText>
+          {checklistItemId ? (
+            <View style={styles.forItem} accessibilityLabel={`For ${params.itemTitle ?? 'item'}`}>
+              <Icon name="clipboard-check" size={14} color={colors.background} />
+              <AppText variant="caption" style={styles.lightMuted}>
+                For
+              </AppText>
+              <AppText variant="label" numberOfLines={1} style={[styles.light, styles.shrink]}>
+                {params.itemTitle}
+              </AppText>
+            </View>
+          ) : (
+            <AppText variant="caption" style={styles.lightMuted}>
+              {waiting > 0 ? `${waiting} waiting to upload` : 'All photos uploaded'}
+            </AppText>
+          )}
           {tagsOn.length > 0 ? (
             <AppText variant="caption" numberOfLines={1} style={styles.light}>
               Tagging {tagsOn.map((tag) => tag.name).join(', ')}
@@ -455,6 +475,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(16, 24, 40, 0.55)',
   },
   title: { flex: 1, alignItems: 'center' },
+  forItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    maxWidth: '100%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  shrink: { flexShrink: 1 },
   // Close and flash: bare icons, like the app's other top bars.
   barButton: {
     width: layout.touchTarget,
