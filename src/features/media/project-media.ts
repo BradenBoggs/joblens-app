@@ -39,6 +39,15 @@ export type MediaItem = {
   current_url?: string | null;
   can_delete?: boolean;
   can_annotate?: boolean;
+  /** The photo without its markup, for markup and "Show original". Null when it can't be marked up. */
+  original_preview_url?: string | null;
+  /** Its latest markup, when it has been marked up. */
+  annotation_summary?: {
+    version: number;
+    creator_name: string;
+    created_at: string;
+    has_annotations: boolean;
+  } | null;
 };
 
 export type MediaPage = { data: MediaItem[]; next_page: number | null };

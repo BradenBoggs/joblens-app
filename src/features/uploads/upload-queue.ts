@@ -2,10 +2,12 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import * as Network from 'expo-network';
 
+import { runMarkupQueue } from '@/features/markup/markup-queue';
 import { createdId, queueChange, runChanges } from '@/features/sync/changes';
 import { ownRowsSql, stillHasAccess } from '@/lib/access';
 import { ApiError, apiRequest } from '@/lib/api';
 import { getDatabase } from '@/lib/database';
+import { normalizeHeaders } from '@/lib/storage-upload';
 
 import { type Capture, updateCapture } from './captures';
 import { uploadSource } from './upload-source';
@@ -93,6 +95,9 @@ async function processQueue(): Promise<void> {
   }
 
   await checkProcessing();
+
+  // Markup goes last: markup on a photo that just uploaded can go in the same run.
+  await runMarkupQueue();
 }
 
 type SendResult = 'sent' | 'retry' | 'stop';
@@ -190,14 +195,6 @@ async function transferFile(
   } catch {
     return 'failed';
   }
-}
-
-function normalizeHeaders(headers: Record<string, string | string[]>): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(headers)
-      .filter(([name]) => !['host', 'content-length'].includes(name.toLowerCase()))
-      .map(([name, value]) => [name, Array.isArray(value) ? value.join(', ') : value]),
-  );
 }
 
 async function finishFromStatus(id: string, media: ServerMedia): Promise<SendResult> {

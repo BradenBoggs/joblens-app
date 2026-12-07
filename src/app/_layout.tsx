@@ -130,6 +130,10 @@ function AppNavigator() {
           name="projects/[projectId]/media/[mediaId]/markup"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
+        <Stack.Screen
+          name="projects/[projectId]/markup"
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={status === 'access-ended'}>
         <Stack.Screen name="access-ended" />

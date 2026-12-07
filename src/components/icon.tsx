@@ -63,6 +63,14 @@ import {
   FolderPlus,
   Lock,
   Users,
+  MoveUpRight,
+  Pen,
+  Square,
+  Type,
+  Undo,
+  Redo,
+  Copy,
+  Eye,
 } from 'lucide-react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
@@ -135,6 +143,14 @@ const icons = {
   'folder-plus': FolderPlus,
   lock: Lock,
   users: Users,
+  'move-up-right': MoveUpRight,
+  pen: Pen,
+  square: Square,
+  type: Type,
+  undo: Undo,
+  redo: Redo,
+  copy: Copy,
+  eye: Eye,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

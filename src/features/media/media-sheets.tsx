@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { useToast } from '@/components/toast';
 import { SheetContent } from '@/features/collections/collection-sheets';
 import { useConnection } from '@/features/connection/connection-provider';
+import { toggleOriginal, useShowsOriginal } from '@/features/markup/show-original';
 import { ApiError } from '@/lib/api';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -24,6 +25,7 @@ export function MediaActionsSheet({ projectId, mediaId, collectionId }: SheetPro
   const { item } = useViewerMedia(projectId, mediaId, collectionId);
   const params = { projectId, mediaId, ...(collectionId ? { collection: collectionId } : {}) };
   const noun = item?.kind === 'video' ? 'video' : 'photo';
+  const showsOriginal = useShowsOriginal(mediaId);
 
   // Save and Share close the sheet first, then report back with a toast.
   const withFile = (work: () => Promise<void>, done?: string) => {
@@ -56,9 +58,18 @@ export function MediaActionsSheet({ projectId, mediaId, collectionId }: SheetPro
     {
       icon: 'pencil-line',
       label: 'Markup',
-      hidden: item?.kind !== 'image',
+      hidden: item?.kind !== 'image' || item.can_annotate === false,
       onPress: () =>
         router.replace({ pathname: '/projects/[projectId]/media/[mediaId]/markup', params }),
+    },
+    {
+      icon: 'eye',
+      label: showsOriginal ? 'Show markup' : 'Show original',
+      hidden: !item?.annotation_summary?.has_annotations || !item.original_preview_url,
+      onPress: () => {
+        router.back();
+        toggleOriginal(mediaId);
+      },
     },
     {
       icon: 'folder-plus',
