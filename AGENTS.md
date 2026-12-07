@@ -19,7 +19,7 @@ Scoped guidance lives in [src/AGENTS.md](src/AGENTS.md) and [docs/AGENTS.md](doc
 
 ## Working defaults
 
-- Keep the app focused on projects. The dashboard is a feed of recent project updates. Checklists can be completed here; checklist creation stays in the desktop app.
+- Keep the app focused on projects. The dashboard is a feed of recent project updates. Checklists have their full feature here: answer, create, edit and templates (Braden, December 7, 2026).
 - Follow current user direction and reconcile affected documentation. Completed plans describe history, not permanent requirements.
 - Prefer ordinary Expo, React Native, React, and TypeScript patterns. Start with direct code and small components; add abstractions or dependencies when an implemented need justifies them.
 - Keep feature responsibilities separate. Share a component or utility when it has a real second use, without creating generic service, repository, or plugin layers.

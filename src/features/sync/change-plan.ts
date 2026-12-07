@@ -55,6 +55,25 @@ export type ChangePayloads = {
   read_notification: { notification_id: string; counts_as: 'mentions' | 'photos' | null };
   /** Everything up to `cutoff` (the newest row the phone had downloaded) is read. */
   read_all_notifications: { cutoff: number };
+  /**
+   * One answer to a checklist item, with the web's fields. `version` is the item's version when the
+   * answer was made; photos taken for the item that upload first raise it by one each (see
+   * `waits_for_captures`). Fields left out are not changed.
+   */
+  answer_checklist_item: {
+    checklist_id: string;
+    item_id: string;
+    version: number;
+    state?: 'open' | 'completed' | 'not_applicable';
+    response_note?: string | null;
+    not_applicable_reason?: string | null;
+    photo_ids?: string[];
+    remove_photo_ids?: string[];
+    /** Photos taken for this item on this phone that JobLens must accept before the answer is sent. */
+    waits_for_captures?: string[];
+    /** Shown on the uploads page. Never sent. */
+    item_title: string;
+  };
 };
 
 export type ChangeKind = keyof ChangePayloads;
@@ -156,6 +175,25 @@ export function requestFor(
   const base = `/projects/${encodeURIComponent(projectId)}`;
 
   switch (change.kind) {
+    case 'answer_checklist_item': {
+      const payload = change.payload as ChangePayloads['answer_checklist_item'];
+      const fields = [
+        'version',
+        'state',
+        'response_note',
+        'not_applicable_reason',
+        'photo_ids',
+        'remove_photo_ids',
+      ] as const;
+
+      return {
+        path: `${base}/checklists/${encodeURIComponent(payload.checklist_id)}/items/${encodeURIComponent(payload.item_id)}`,
+        method: 'PATCH',
+        body: Object.fromEntries(
+          fields.filter((field) => field in payload).map((field) => [field, payload[field]]),
+        ),
+      };
+    }
     case 'update_project':
       return {
         path: base,
@@ -311,6 +349,8 @@ export function describeChange(change: PendingChange, projectName: string | null
       return 'Mark a notification read';
     case 'read_all_notifications':
       return 'Mark all notifications read';
+    case 'answer_checklist_item':
+      return `Checklist: ${(change.payload as ChangePayloads['answer_checklist_item']).item_title}`;
   }
 
   return 'Change';

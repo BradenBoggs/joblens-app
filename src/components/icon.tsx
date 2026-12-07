@@ -63,6 +63,8 @@ import {
   FolderPlus,
   Lock,
   Users,
+  GripVertical,
+  Layers,
 } from 'lucide-react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
@@ -135,6 +137,8 @@ const icons = {
   'folder-plus': FolderPlus,
   lock: Lock,
   users: Users,
+  'grip-vertical': GripVertical,
+  layers: Layers,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

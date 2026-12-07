@@ -85,6 +85,9 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
   );
   if (!changeColumns.some((row) => row.name === 'account_id'))
     await db.execAsync('ALTER TABLE pending_changes ADD COLUMN account_id TEXT');
+  // Photos taken for a checklist item upload with it, so JobLens attaches them to that item.
+  if (!has('checklist_item_id'))
+    await db.execAsync('ALTER TABLE captures ADD COLUMN checklist_item_id TEXT');
   // Tags changed after a photo started uploading: the ones it was sent with, to fix once accepted.
   if (!has('tags_sent')) await db.execAsync('ALTER TABLE captures ADD COLUMN tags_sent TEXT');
 

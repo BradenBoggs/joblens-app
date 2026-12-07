@@ -126,6 +126,7 @@ async function sendCapture(capture: Capture): Promise<SendResult> {
           ...uploadSource(capture),
           ...(await uploadTagIds(capture)),
           ...(capture.chat_message_id ? { chat_message_id: capture.chat_message_id } : {}),
+          ...(capture.checklist_item_id ? { checklist_item_id: capture.checklist_item_id } : {}),
         },
       },
     );

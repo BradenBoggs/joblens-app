@@ -173,7 +173,7 @@ export function DeleteMediaSheet({ projectId, mediaId, collectionId }: SheetProp
   );
 }
 
-function ActionRow({
+export function ActionRow({
   icon,
   label,
   onPress,
