@@ -14,7 +14,7 @@ type UploadNoticeProps = {
 };
 
 /**
- * One row that says how many photos are still on this phone and opens the list
+ * One row that says how many photos and videos are still on this phone and opens the list
  * of them. Uploading is a status, not a place, so it has no tab of its own.
  */
 export function UploadNotice({ showWhenEmpty = false }: UploadNoticeProps) {
@@ -36,9 +36,7 @@ export function UploadNotice({ showWhenEmpty = false }: UploadNoticeProps) {
       />
       <View style={styles.text}>
         <AppText variant="label">
-          {waiting > 0
-            ? `${waiting} ${waiting === 1 ? 'photo' : 'photos'} waiting to upload`
-            : 'All photos uploaded'}
+          {waiting > 0 ? `${waiting} waiting to upload` : 'All uploaded'}
         </AppText>
         {waiting > 0 && (
           <AppText variant="caption" muted>

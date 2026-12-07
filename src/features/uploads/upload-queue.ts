@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import { File } from 'expo-file-system';
+import { File, FileMode, Paths } from 'expo-file-system';
 import * as Network from 'expo-network';
 
 import { createdId, queueChange, runChanges } from '@/features/sync/changes';
@@ -14,8 +14,15 @@ type UploadAuthorization = {
   multipart: boolean;
   url?: string;
   headers?: Record<string, string | string[]>;
+  /** Large videos go up in pieces of this size; the server signs each piece. */
+  part_size?: number;
+  part_count?: number;
   expires_at: string;
 };
+
+type SignedAddress = { url: string; headers: Record<string, string | string[]> };
+
+type UploadedPart = { part_number: number; etag: string };
 
 type ServerMedia = {
   public_id: string;
@@ -27,8 +34,11 @@ type ServerMedia = {
 /** The reason shown for a photo that waits because access to the workspace ended. */
 export const WAITING_FOR_ACCESS = 'Waiting for access to JobLens.';
 
-/** The reason shown for a photo whose project was deleted; Photo uploads offers Move for it. */
+/** The reason shown for a photo whose project was deleted; Uploads offers Move for it. */
 export const PROJECT_DELETED = 'Its project was deleted on JobLens.';
+
+/** A new upload starts with nothing sent. */
+const FRESH_UPLOAD = { upload_parts: null, bytes_sent: null } as const;
 
 const SESSION_LIFETIME_MS = 6 * 60 * 60 * 1000;
 const MAX_BACKOFF_MS = 5 * 60 * 1000;
@@ -72,10 +82,11 @@ async function processQueue(): Promise<void> {
     const batch = await db.getAllAsync<Capture>(
       // Photos of a project still only on this phone wait until JobLens has created it.
       // Chat photos also wait until JobLens has their message. Another account's photos
-      // wait until that account signs in.
+      // wait until that account signs in. Photos go before videos, so a long video
+      // doesn't hold back the photos taken around it.
       `SELECT * FROM captures WHERE state = 'waiting' AND next_attempt_at <= ? AND project_public_id NOT LIKE 'local-%'
         AND (chat_client_key IS NULL OR chat_message_id IS NOT NULL) AND ${own.where}
-        ORDER BY captured_at LIMIT ?`,
+        ORDER BY content_type LIKE 'video/%', captured_at LIMIT ?`,
       Date.now(),
       ...own.params,
       concurrency,
@@ -106,7 +117,7 @@ async function sendCapture(capture: Capture): Promise<SendResult> {
     if (!file.exists) {
       await updateCapture(capture.id, {
         state: 'rejected',
-        error: 'The photo file is missing on this phone.',
+        error: `The ${isVideo(capture) ? 'video' : 'photo'} file is missing on this phone.`,
       });
 
       return 'sent';
@@ -138,27 +149,36 @@ async function sendCapture(capture: Capture): Promise<SendResult> {
       return finishFromStatus(capture.id, started.media);
     }
 
-    let authorization = started.upload;
-    let transfer = await transferFile(file, authorization);
+    const mediaPath = `/projects/${capture.project_public_id}/media/${started.media.public_id}`;
+    let parts: UploadedPart[] = [];
+    let transfer: TransferResult;
 
-    // An address that expired while waiting gets refreshed once.
-    if (transfer === 'expired') {
-      const refreshed = await apiRequest<{ upload: UploadAuthorization }>(
-        `/projects/${capture.project_public_id}/media/${started.media.public_id}/upload-url`,
-        { method: 'POST' },
-      );
-      authorization = refreshed.upload;
-      transfer = await transferFile(file, authorization);
+    if (started.upload.multipart) {
+      const sent = await transferParts(capture, file, mediaPath, started.upload);
+      transfer = sent.result;
+      parts = sent.parts;
+    } else {
+      transfer = await transferWhole(capture, file, started.upload as SignedAddress);
+
+      // An address that expired while waiting gets refreshed once.
+      if (transfer === 'expired') {
+        const refreshed = await apiRequest<{ upload: SignedAddress }>(`${mediaPath}/upload-url`, {
+          method: 'POST',
+        });
+        transfer = await transferWhole(capture, file, refreshed.upload);
+      }
     }
 
     if (transfer !== 'ok') {
       return scheduleRetry(capture, 'Upload interrupted. It will try again.');
     }
 
-    const completed = await apiRequest<{ media: ServerMedia }>(
-      `/projects/${capture.project_public_id}/media/${started.media.public_id}/complete`,
-      { method: 'POST', headers: { 'X-Media-Upload-Async': '1' } },
-    );
+    const completed = await apiRequest<{ media: ServerMedia }>(`${mediaPath}/complete`, {
+      method: 'POST',
+      headers: { 'X-Media-Upload-Async': '1' },
+      ...(parts.length > 0 ? { body: { parts } } : {}),
+    });
+    await sendPoster(capture.id, mediaPath);
 
     return finishFromStatus(capture.id, completed.media);
   } catch (error) {
@@ -166,30 +186,154 @@ async function sendCapture(capture: Capture): Promise<SendResult> {
   }
 }
 
-async function transferFile(
-  file: File,
-  authorization: UploadAuthorization,
-): Promise<'ok' | 'expired' | 'failed'> {
-  if (authorization.multipart || !authorization.url) {
-    // Photos stay far below the 100 MB multipart threshold; video is out of scope for the spike.
-    throw new ApiError('This file is too large for the app to upload yet.', 422);
-  }
+type TransferResult = 'ok' | 'expired' | 'failed';
 
+/** Send a file (or one piece of one) to a signed storage address. */
+async function put(
+  file: File,
+  address: SignedAddress,
+  onProgress?: (bytesSent: number) => void,
+): Promise<{ result: TransferResult; etag: string | null }> {
   try {
-    const result = await file.upload(authorization.url, {
+    const response = await file.upload(address.url, {
       httpMethod: 'PUT',
-      headers: normalizeHeaders(authorization.headers ?? {}),
+      headers: normalizeHeaders(address.headers),
       sessionType: 'background',
+      onProgress: onProgress ? ({ bytesSent }) => onProgress(bytesSent) : undefined,
     });
 
-    if (result.status >= 200 && result.status < 300) {
-      return 'ok';
+    if (response.status >= 200 && response.status < 300) {
+      const etag = Object.entries(response.headers).find(
+        ([name]) => name.toLowerCase() === 'etag',
+      )?.[1];
+
+      return { result: 'ok', etag: etag ?? null };
     }
 
-    return result.status === 403 ? 'expired' : 'failed';
+    return { result: response.status === 403 ? 'expired' : 'failed', etag: null };
   } catch {
-    return 'failed';
+    return { result: 'failed', etag: null };
   }
+}
+
+/** A photo or small video goes up in one request. */
+async function transferWhole(
+  capture: Capture,
+  file: File,
+  address: SignedAddress,
+): Promise<TransferResult> {
+  const progress = isVideo(capture) ? progressWriter(capture.id, 0) : undefined;
+  const { result } = await put(file, address, progress);
+
+  return result;
+}
+
+/**
+ * A large video goes up in the pieces the server chose (S3 multipart upload). Each
+ * piece is copied to its own small file, sent, and remembered with its ETag, so after
+ * lost signal or a closed app only the piece it was on is sent again.
+ */
+async function transferParts(
+  capture: Capture,
+  file: File,
+  mediaPath: string,
+  authorization: UploadAuthorization,
+): Promise<{ result: TransferResult; parts: UploadedPart[] }> {
+  const partSize = authorization.part_size ?? 0;
+  const partCount = authorization.part_count ?? 0;
+  const parts = JSON.parse(capture.upload_parts ?? '[]') as UploadedPart[];
+
+  if (partSize <= 0 || partCount <= 0) {
+    return { result: 'failed', parts };
+  }
+
+  const handle = file.open(FileMode.ReadOnly);
+  const piece = new File(Paths.cache, `upload-part-${capture.id}`);
+
+  try {
+    for (let partNumber = 1; partNumber <= partCount; partNumber += 1) {
+      if (parts.some((part) => part.part_number === partNumber)) continue;
+
+      const offset = (partNumber - 1) * partSize;
+      handle.offset = offset;
+      const bytes = await handle.readBytes(partSize);
+      if (piece.exists) piece.delete();
+      piece.create();
+      await piece.write(bytes);
+
+      const address = await apiRequest<SignedAddress>(
+        `${mediaPath}/parts/${partNumber}/upload-url`,
+        {
+          method: 'POST',
+        },
+      );
+      const { result, etag } = await put(piece, address, progressWriter(capture.id, offset));
+
+      if (result !== 'ok' || !etag) {
+        return { result: result === 'ok' ? 'failed' : result, parts };
+      }
+
+      parts.push({ part_number: partNumber, etag });
+      await updateCapture(capture.id, {
+        upload_parts: JSON.stringify(parts),
+        bytes_sent: Math.min(offset + bytes.length, capture.size),
+      });
+    }
+
+    return { result: 'ok', parts: [...parts].sort((a, b) => a.part_number - b.part_number) };
+  } finally {
+    handle.close();
+    if (piece.exists) piece.delete();
+  }
+}
+
+/** Saves how much of a video has been sent, at most once a second, for the progress bar. */
+function progressWriter(id: string, start: number): (bytesSent: number) => void {
+  let last = 0;
+
+  return (bytesSent) => {
+    const now = Date.now();
+    if (now - last < 1000) return;
+    last = now;
+    void updateCapture(id, { bytes_sent: start + bytesSent });
+  };
+}
+
+/**
+ * Send a video's still frame, made on the phone, so the image Worker can turn it into the
+ * thumbnail; the server never opens the video. Without one the video keeps the play placeholder.
+ */
+async function sendPoster(id: string, mediaPath: string): Promise<void> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<Pick<Capture, 'poster_uri'>>(
+    'SELECT poster_uri FROM captures WHERE id = ?',
+    id,
+  );
+  if (!row?.poster_uri) return;
+
+  const poster = new File(row.poster_uri);
+
+  try {
+    if (poster.exists) {
+      const address = await apiRequest<SignedAddress>(`${mediaPath}/poster/upload-url`, {
+        method: 'POST',
+        body: { size: poster.size },
+      });
+      const { result } = await put(poster, address);
+      if (result !== 'ok') return;
+      await apiRequest(`${mediaPath}/poster`, { method: 'POST' });
+    }
+  } catch (error) {
+    // 409: JobLens already has a still frame for it. Anything else tries again on the next run.
+    if (!(error instanceof ApiError) || error.status !== 409) return;
+  }
+
+  if (poster.exists) poster.delete();
+  await updateCapture(id, { poster_uri: null });
+}
+
+export function isVideo(capture: Pick<Capture, 'content_type'>): boolean {
+  return capture.content_type.startsWith('video/');
 }
 
 function normalizeHeaders(headers: Record<string, string | string[]>): Record<string, string> {
@@ -206,7 +350,7 @@ async function finishFromStatus(id: string, media: ServerMedia): Promise<SendRes
   } else if (media.upload_status === 'failed') {
     await updateCapture(id, {
       state: 'rejected',
-      error: media.upload_failure_reason ?? 'JobLens could not accept this photo.',
+      error: media.upload_failure_reason ?? 'JobLens could not accept this file.',
     });
   } else {
     await updateCapture(id, { state: 'checking' });
@@ -253,6 +397,7 @@ async function handleError(capture: Capture, error: unknown): Promise<SendResult
       state: 'waiting',
       session_key: null,
       media_public_id: null,
+      ...FRESH_UPLOAD,
       attempts: capture.attempts + 1,
       next_attempt_at: Date.now() + 2000,
     });
@@ -324,13 +469,21 @@ async function markAccepted(id: string): Promise<void> {
   const capture = await db.getFirstAsync<Capture>('SELECT * FROM captures WHERE id = ?', id);
 
   if (capture) {
-    const file = new File(capture.file_uri);
-    if (file.exists) {
-      file.delete();
+    if (capture.poster_uri && capture.media_public_id) {
+      await sendPoster(
+        id,
+        `/projects/${capture.project_public_id}/media/${capture.media_public_id}`,
+      );
+    }
+    for (const uri of [capture.file_uri, capture.poster_uri]) {
+      const file = uri ? new File(uri) : null;
+      if (file?.exists) {
+        file.delete();
+      }
     }
   }
 
-  await updateCapture(id, { state: 'done', error: null, tags_sent: null });
+  await updateCapture(id, { state: 'done', error: null, tags_sent: null, poster_uri: null });
   if (capture?.tags_sent && capture.media_public_id) {
     await queueRetag(capture, capture.media_public_id);
   }
@@ -400,6 +553,7 @@ export async function moveCapture(
     error: null,
     session_key: null,
     media_public_id: null,
+    ...FRESH_UPLOAD,
     idempotency_key: Crypto.randomUUID(),
   });
   void runUploadQueue();
@@ -414,6 +568,7 @@ export async function retryCapture(id: string): Promise<void> {
     error: null,
     session_key: null,
     media_public_id: null,
+    ...FRESH_UPLOAD,
     idempotency_key: Crypto.randomUUID(),
   });
   void runUploadQueue();

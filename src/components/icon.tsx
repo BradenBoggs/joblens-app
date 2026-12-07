@@ -61,7 +61,10 @@ import {
   File,
   Upload,
   FolderPlus,
+  Flashlight,
+  FlashlightOff,
   Lock,
+  MicOff,
   Users,
 } from 'lucide-react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -133,6 +136,9 @@ const icons = {
   file: File,
   upload: Upload,
   'folder-plus': FolderPlus,
+  flashlight: Flashlight,
+  'flashlight-off': FlashlightOff,
+  'mic-off': MicOff,
   lock: Lock,
   users: Users,
 } satisfies Record<string, LucideIcon>;

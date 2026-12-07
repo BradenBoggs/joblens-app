@@ -99,19 +99,32 @@ export function MediaTile({ item, size, onPress, onLongPress, selected = null }:
 /** A photo that is still only on this phone. It can't be picked until JobLens has it. */
 export function WaitingTile({ capture, size }: { capture: Capture; size: number }) {
   const failed = capture.state === 'rejected';
+  const video = capture.content_type.startsWith('video/');
+  // A video shows the still frame made on the phone; without one, the video icon.
+  const picture = video ? capture.poster_uri : capture.file_uri;
+  const kind = video ? 'Video' : 'Photo';
 
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={failed ? 'Photo not uploaded' : 'Photo waiting to upload'}
+      accessibilityLabel={failed ? `${kind} not uploaded` : `${kind} waiting to upload`}
       style={[styles.tile, { width: size, height: size }]}
     >
-      <Image
-        source={{ uri: capture.file_uri }}
-        recyclingKey={capture.id}
-        style={[styles.image, styles.waitingImage]}
-      />
+      {picture ? (
+        <Image
+          source={{ uri: picture }}
+          recyclingKey={capture.id}
+          style={[styles.image, styles.waitingImage]}
+        />
+      ) : (
+        <Icon name="video" size={24} color={colors.placeholder} />
+      )}
+      {video ? (
+        <View style={styles.play}>
+          <Icon name="play" size={12} color={colors.onDark} filled />
+        </View>
+      ) : null}
       <View style={styles.badge}>
         <Icon name={failed ? 'circle-alert' : 'cloud-upload'} size={14} color={colors.onDark} />
       </View>
@@ -159,6 +172,15 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: '100%' },
   selectedImage: { opacity: 0.7 },
   waitingImage: { opacity: 0.6 },
+  play: {
+    position: 'absolute',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(17, 24, 39, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     position: 'absolute',
     right: spacing.xs,

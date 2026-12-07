@@ -2,17 +2,21 @@ import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { File } from 'expo-file-system';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 
 import { AppText } from '@/components/app-text';
 import { EmptyState } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
+import { elapsedLabel } from '@/features/capture/record-button';
+import { mediaCount } from '@/features/capture/media-count';
 import { SmallGap, useListEdge } from '@/components/list-layout';
 import { PendingChangesList } from '@/features/sync/pending-changes-list';
 import { currentAccount } from '@/lib/access';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { type Capture, capturesQuery, deleteCapture } from './captures';
-import { PROJECT_DELETED, retryCapture, runUploadQueue } from './upload-queue';
+import { isVideo, PROJECT_DELETED, retryCapture, runUploadQueue } from './upload-queue';
 
 /** A photo someone else took on this phone: it waits for their sign-in and only they upload it. */
 function isOtherAccount(capture: Capture): boolean {
@@ -22,7 +26,7 @@ function isOtherAccount(capture: Capture): boolean {
 }
 
 const stateLabels: Record<Capture['state'], string> = {
-  waiting: 'Waiting to upload',
+  waiting: 'Waiting',
   uploading: 'Uploading',
   checking: 'Checking on JobLens',
   done: 'Uploaded',
@@ -36,7 +40,7 @@ export function UploadsScreen() {
 
   const discard = (capture: Capture) =>
     Alert.alert(
-      'Discard this photo?',
+      `Discard this ${isVideo(capture) ? 'video' : 'photo'}?`,
       'It has not been uploaded and will be deleted from this phone.',
       [
         { text: 'Keep', style: 'cancel' },
@@ -44,9 +48,11 @@ export function UploadsScreen() {
           text: 'Discard',
           style: 'destructive',
           onPress: () => {
-            const file = new File(capture.file_uri);
-            if (file.exists) {
-              file.delete();
+            for (const uri of [capture.file_uri, capture.poster_uri]) {
+              const file = uri ? new File(uri) : null;
+              if (file?.exists) {
+                file.delete();
+              }
             }
             void deleteCapture(capture.id);
           },
@@ -54,7 +60,9 @@ export function UploadsScreen() {
       ],
     );
 
-  const waiting = (captures ?? []).filter((capture) => capture.state !== 'done').length;
+  const notDone = (captures ?? []).filter((capture) => capture.state !== 'done');
+  const waiting = notDone.length;
+  const videos = notDone.filter(isVideo).length;
 
   return (
     <FlashList
@@ -67,7 +75,7 @@ export function UploadsScreen() {
         <View style={styles.header}>
           <AppText muted>
             {waiting > 0
-              ? `${waiting} photos are saved on this phone and upload when you have service.`
+              ? `${mediaCount({ photos: waiting - videos, videos })} waiting`
               : 'Everything you took has been uploaded.'}
           </AppText>
           {waiting > 0 && (
@@ -88,18 +96,29 @@ export function UploadsScreen() {
         captures === undefined ? undefined : (
           <EmptyState
             icon="cloud-check"
-            title="No photos waiting"
-            description="Photos you take in a project show here until JobLens has them."
+            title="Nothing waiting"
+            description="Photos and videos you take show here until JobLens has them."
           />
         )
       }
       renderItem={({ item }) => (
         <View style={styles.row}>
+          <Thumbnail capture={item} />
           <View style={styles.rowText}>
             <AppText variant="label">{item.project_name}</AppText>
             <AppText variant="caption" muted>
-              {new Date(item.captured_at).toLocaleString()} · {stateLabels[item.state]}
+              {rowDetail(item)}
             </AppText>
+            {isVideo(item) && item.state === 'uploading' && item.bytes_sent ? (
+              <View style={styles.progress}>
+                <View
+                  style={[
+                    styles.progressDone,
+                    { width: `${Math.min(100, (item.bytes_sent / item.size) * 100)}%` },
+                  ]}
+                />
+              </View>
+            ) : null}
             {isOtherAccount(item) ? (
               <AppText variant="caption" muted>
                 From another account. It uploads when that account signs in on this phone.
@@ -146,7 +165,73 @@ export function UploadsScreen() {
   );
 }
 
+const MB = 1024 * 1024;
+
+/** A photo's date and state; a video adds its length and size, and how much is sent while it uploads. */
+function rowDetail(capture: Capture): string {
+  if (!isVideo(capture)) {
+    return `${new Date(capture.captured_at).toLocaleString()} · ${stateLabels[capture.state]}`;
+  }
+
+  const length = capture.duration_ms ? `${elapsedLabel(capture.duration_ms)} · ` : '';
+  const total = Math.max(1, Math.round(capture.size / MB));
+  const size =
+    capture.state === 'uploading' && capture.bytes_sent
+      ? `${Math.round(capture.bytes_sent / MB)} of ${total} MB`
+      : `${total} MB · ${stateLabels[capture.state]}`;
+
+  return `${length}${size}`;
+}
+
+/** The photo itself, or a video's still frame with the play mark, so rows can be told apart. */
+function Thumbnail({ capture }: { capture: Capture }) {
+  const video = isVideo(capture);
+  const picture = video ? capture.poster_uri : capture.file_uri;
+
+  return (
+    <View style={styles.thumbnail}>
+      {picture ? (
+        <Image source={{ uri: picture }} recyclingKey={capture.id} style={styles.thumbnailImage} />
+      ) : (
+        <Icon name={video ? 'video' : 'image'} size={20} color={colors.placeholder} />
+      )}
+      {video ? (
+        <View style={styles.play}>
+          <Icon name="play" size={10} color={colors.onDark} filled />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  thumbnail: {
+    width: 56,
+    height: 56,
+    borderRadius: layout.radius,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbnailImage: { width: '100%', height: '100%' },
+  play: {
+    position: 'absolute',
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(17, 24, 39, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  progress: {
+    height: 6,
+    marginTop: spacing.xs,
+    borderRadius: 3,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+  },
+  progressDone: { height: '100%', borderRadius: 3, backgroundColor: colors.text },
   list: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: spacing.lg, paddingBottom: spacing.xxl },
   header: { gap: spacing.md, marginBottom: spacing.md },

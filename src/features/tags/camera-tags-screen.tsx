@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { SheetContent } from '@/features/collections/collection-sheets';
 
@@ -10,8 +9,8 @@ import { TagPicker } from './tag-picker';
 import { useTags } from './use-tags';
 
 /**
- * "Tags for new photos", as a sheet over the camera: every photo taken gets the
- * tags that are on until they are changed. Done hands the choice back to the camera.
+ * The camera's Tags drawer: every photo and video taken gets the tags that are on
+ * until they are changed. Done hands the choice back to the camera.
  */
 export function CameraTagsScreen({ projectId, tagIds }: { projectId: string; tagIds: string[] }) {
   const router = useRouter();
@@ -30,10 +29,7 @@ export function CameraTagsScreen({ projectId, tagIds }: { projectId: string; tag
     });
 
   return (
-    <SheetContent title="Tags for new photos">
-      <AppText variant="caption" muted>
-        Added to every photo you take until you change them.
-      </AppText>
+    <SheetContent title="Tags">
       <TagPicker
         tags={tags}
         stateOf={(tag) => (selected.includes(tag.public_id) ? 'on' : 'off')}

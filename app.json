@@ -12,13 +12,15 @@
       "bundleIdentifier": "io.joblens.app",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "JobLens uses the camera to take project photos. Photos are saved on this phone and upload to the project when you have service."
+        "NSCameraUsageDescription": "JobLens uses the camera to take project photos and videos. They are saved on this phone and upload to the project when you have service.",
+        "NSMicrophoneUsageDescription": "JobLens records sound with project videos."
       }
     },
     "android": {
       "package": "io.joblens.app",
       "permissions": [
         "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ]
@@ -51,8 +53,8 @@
         "expo-image-picker",
         {
           "photosPermission": false,
-          "microphonePermission": false,
-          "cameraPermission": "JobLens uses the camera to take project photos. Photos are saved on this phone and upload to the project when you have service."
+          "microphonePermission": "JobLens records sound with project videos.",
+          "cameraPermission": "JobLens uses the camera to take project photos and videos. They are saved on this phone and upload to the project when you have service."
         }
       ],
       [

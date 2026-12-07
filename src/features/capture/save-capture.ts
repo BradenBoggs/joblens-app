@@ -6,6 +6,8 @@ import * as Location from 'expo-location';
 import { insertCapture } from '@/features/uploads/captures';
 import { runUploadQueue } from '@/features/uploads/upload-queue';
 
+import { makeVideoStill } from './video-poster';
+
 export type CaptureProject = { public_id: string; name: string };
 
 /** Below this much free space we warn before the user takes more photos. */
@@ -61,6 +63,50 @@ export async function saveCapture(
   return { id, uri: destination.uri };
 }
 
+/**
+ * Move a just-recorded video into the app's own storage, make its still frame and queue it.
+ * Like a photo, this never touches the network. Resolves with its id on the upload queue
+ * and the still frame on this phone (for the pile), or null when the phone couldn't make one.
+ */
+export async function saveVideo(
+  temporaryPath: string,
+  project: CaptureProject,
+  startedAt: Date,
+  tagIds: string[] = [],
+): Promise<{ id: string; posterUri: string | null }> {
+  const id = Crypto.randomUUID();
+  const source = new File(
+    temporaryPath.startsWith('file://') ? temporaryPath : `file://${temporaryPath}`,
+  );
+  const extension = source.extension || '.mp4';
+  const filename = `VID_${startedAt
+    .toISOString()
+    .replace(/[-:.TZ]/g, '')
+    .slice(0, 14)}_${id.slice(0, 8)}${extension}`;
+  const destination = new File(capturesDirectory(), filename);
+  await source.move(destination);
+
+  const [location, still] = await Promise.all([lastKnownLocation(), makeVideoStill(destination)]);
+
+  await queueCapture({
+    id,
+    project,
+    file: destination,
+    filename,
+    contentType: extension === '.mov' ? 'video/quicktime' : 'video/mp4',
+    capturedAt: startedAt,
+    location,
+    source: 'phone_camera',
+    tagIds,
+    posterUri: still.posterUri,
+    durationMs: still.durationMs,
+  });
+
+  void runUploadQueue();
+
+  return { id, posterUri: still.posterUri };
+}
+
 type QueuedPhoto = {
   id: string;
   project: CaptureProject;
@@ -74,6 +120,9 @@ type QueuedPhoto = {
   tagIds?: string[];
   /** The chat message the photo was sent in, when it was. */
   chatClientKey?: string;
+  /** A video's still frame and length. */
+  posterUri?: string | null;
+  durationMs?: number | null;
 };
 
 /** Put a photo that is already in the app's storage on the upload queue. */
@@ -101,38 +150,46 @@ async function queueCapture(photo: QueuedPhoto): Promise<void> {
     tag_ids: photo.tagIds && photo.tagIds.length > 0 ? JSON.stringify(photo.tagIds) : null,
     chat_client_key: photo.chatClientKey ?? null,
     chat_message_id: null,
+    poster_uri: photo.posterUri ?? null,
+    duration_ms: photo.durationMs ?? null,
   });
 }
 
-/** The most photos one visit to the phone's photo picker can add. */
+/** The most photos and videos one visit to the phone's picker can add. */
 export const LIBRARY_PICK_LIMIT = 50;
 
+/** How many photos and videos one pick added. */
+export type PickedCount = { photos: number; videos: number };
+
 /**
- * Open the phone's own photo picker and queue the photos picked, the same way
- * as photos taken here. The picker needs no photo-library permission, and the
- * photos are copied into the app's storage, so they upload later with no signal now.
- * Resolves with how many photos were added (0 when the picker was closed).
+ * Open the phone's own picker and queue the photos and videos picked, the same way
+ * as ones taken here. The picker needs no photo-library permission, and the files
+ * are copied into the app's storage, so they upload later with no signal now.
+ * Resolves with how many were added (none when the picker was closed).
  */
-export async function addPhotosFromLibrary(project: CaptureProject): Promise<number> {
+export async function addFromLibrary(project: CaptureProject): Promise<PickedCount> {
   const picked = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
+    mediaTypes: ['images', 'videos'],
     allowsMultipleSelection: true,
     selectionLimit: LIBRARY_PICK_LIMIT,
     orderedSelection: true,
     quality: 1,
-    // iPhone hands over the most widely readable form of each photo (JPEG rather than HEIC).
+    // iPhone hands over the most widely readable form of each file: JPEG rather than HEIC,
+    // and H.264 rather than HEVC video, which Chrome on Windows can't play.
     preferredAssetRepresentationMode:
       ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
   });
 
   if (picked.canceled) {
-    return 0;
+    return { photos: 0, videos: 0 };
   }
 
-  const added = await queuePickedPhotos(project, picked.assets);
+  await queuePickedPhotos(project, picked.assets);
   void runUploadQueue();
 
-  return added;
+  const videos = picked.assets.filter((asset) => asset.type === 'video').length;
+
+  return { photos: picked.assets.length - videos, videos };
 }
 
 /**
@@ -154,13 +211,17 @@ export async function queuePickedPhotos(
     const filename = libraryFilename(asset.fileName, source.extension, id);
     const destination = new File(capturesDirectory(), `${id.slice(0, 8)}_${filename}`);
     await source.copy(destination);
+    const isVideo = asset.type === 'video';
+    const still = isVideo ? await makeVideoStill(destination, asset.duration ?? null) : null;
 
     await queueCapture({
       id,
       project,
       file: destination,
       filename,
-      contentType: asset.mimeType ?? 'image/jpeg',
+      contentType: asset.mimeType ?? (isVideo ? 'video/mp4' : 'image/jpeg'),
+      posterUri: still?.posterUri,
+      durationMs: still?.durationMs,
       // Queue order follows the order picked; where and when the photo was taken stays in the file.
       capturedAt: new Date(addedAt + added),
       // Never the phone's position now: JobLens reads where it was taken from the file's own GPS.

@@ -17,7 +17,7 @@ type Look = {
 /**
  * The App/Connection bar: one slim bar under the top bar on every page that says
  * the phone is offline, then that it is syncing, then that everything synced.
- * Tapping it opens Photo uploads, where everything still on the phone is listed.
+ * Tapping it opens Uploads, where everything still on the phone is listed.
  */
 export function ConnectionBar() {
   const router = useRouter();
@@ -29,7 +29,7 @@ export function ConnectionBar() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityHint="Opens Photo uploads"
+      accessibilityHint="Opens Uploads"
       accessibilityLiveRegion="polite"
       onPress={() => router.push('/uploads')}
       style={[styles.bar, look.synced && styles.synced]}

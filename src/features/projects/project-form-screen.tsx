@@ -29,7 +29,7 @@ type ProjectFormScreenProps = {
  * New project and Edit details. Saving never waits for the network: the project
  * is saved on this phone and sent to JobLens by the queue of changes, so the same
  * form works on site with no signal. The server's rules still decide; a change it
- * refuses shows on Photo uploads with the reason.
+ * refuses shows on Uploads with the reason.
  */
 export function ProjectFormScreen({ project }: ProjectFormScreenProps) {
   const router = useRouter();

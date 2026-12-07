@@ -4,7 +4,7 @@ import { UploadsScreen } from '@/features/uploads/uploads-screen';
 
 export default function UploadsRoute() {
   return (
-    <AppShell scroll={false} topBar={<PageTopBar title="Photo uploads" />}>
+    <AppShell scroll={false} topBar={<PageTopBar title="Uploads" />}>
       <UploadsScreen />
     </AppShell>
   );

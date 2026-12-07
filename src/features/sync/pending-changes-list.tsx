@@ -9,7 +9,7 @@ import { discardChange, retryChange, usePendingChanges } from './changes';
 
 /**
  * Changes made on this phone (new projects, edits, collections) that JobLens
- * doesn't have yet, on the Photo uploads page. A change JobLens refused shows
+ * doesn't have yet, on the Uploads page. A change JobLens refused shows
  * why, with Retry and Discard.
  */
 export function PendingChangesList() {
